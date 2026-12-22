@@ -22,8 +22,11 @@ final readonly class SearchQuery
      * @param null|string                 $lang    only this language; null: every language
      * @param list<string>                $types   only these types of documents; empty: every type
      * @param array<string, list<string>> $filters facet name => values; a document matches when it has one of the values of each facet
-     * @param list<string>                $facets  the facets to count in the result
+     * @param list<string>                $facets  the facets to count in the result; the counts of a facet
+     *                                             leave its own filter out, so the other values stay choosable
      * @param int                         $page    from 1
+     *
+     * @throws InvalidArgumentException
      */
     public function __construct(
         string $term,

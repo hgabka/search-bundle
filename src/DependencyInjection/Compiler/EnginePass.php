@@ -6,6 +6,9 @@ use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use LogicException;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
+use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 
 use function is_string;
 use function sprintf;
@@ -13,10 +16,16 @@ use function sprintf;
 /**
  * Makes SearchEngineInterface the engine the config names, from those registered (the ones of the bundle and of the project).
  */
-final class EnginePass implements CompilerPassInterface
+final readonly class EnginePass implements CompilerPassInterface
 {
     public const string TAG = 'hgabka_search.engine';
 
+    /**
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     * @throws ParameterNotFoundException
+     * @throws ServiceNotFoundException
+     */
     public function process(ContainerBuilder $container): void
     {
         $engines = [];

@@ -12,6 +12,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SearchResult::class)]
 final class SearchQueryTest extends TestCase
 {
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testTheTermIsCleaned(): void
     {
         self::assertSame('alma fa', new SearchQuery("  alma \n\t\0 fa  ")->term);
@@ -19,6 +22,9 @@ final class SearchQueryTest extends TestCase
         self::assertSame(255, mb_strlen(new SearchQuery(str_repeat('á', 300))->term));
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testPaging(): void
     {
         $query = new SearchQuery('a', page: 3, limit: 20);
@@ -28,6 +34,9 @@ final class SearchQueryTest extends TestCase
         self::assertSame(0, new SearchResult($query)->pageCount());
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testThePageStartsFromOne(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -35,6 +44,9 @@ final class SearchQueryTest extends TestCase
         new SearchQuery('a', page: 0);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testTheLimitHasAMaximum(): void
     {
         $this->expectException(InvalidArgumentException::class);

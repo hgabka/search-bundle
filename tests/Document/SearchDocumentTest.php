@@ -11,6 +11,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SearchDocument::class)]
 final class SearchDocumentTest extends TestCase
 {
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testEmptyAndRepeatedFacetValuesAreDropped(): void
     {
         $document = new SearchDocument('page:1:hu', 'page', 'hu', 'Title', facets: ['tag' => ['a', '', 'a', 'b'], 'empty' => ['']]);
@@ -34,6 +37,8 @@ final class SearchDocumentTest extends TestCase
 
     /**
      * @param array<string, mixed> $override
+     *
+     * @throws InvalidArgumentException
      */
     #[DataProvider('invalidArguments')]
     public function testInvalidValuesAreRefused(array $override): void

@@ -6,7 +6,7 @@ use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Query\SearchQuery;
 use Hgabka\SearchBundle\Query\SearchResult;
 
-class NullEngine implements SearchEngineInterface
+readonly class NullEngine implements SearchEngineInterface
 {
     public static function getName(): string
     {

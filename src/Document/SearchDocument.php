@@ -29,6 +29,8 @@ final readonly class SearchDocument
      * @param string                      $content plain text
      * @param float                       $boost   multiplies the relevance, 1.0 is neutral
      * @param array<string, list<string>> $facets  facet name => values
+     *
+     * @throws InvalidArgumentException
      */
     public function __construct(
         public string $id,
