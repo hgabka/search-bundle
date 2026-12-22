@@ -5,12 +5,15 @@ namespace Hgabka\SearchBundle;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\PagePartBundle\Api\PagePartSerializer;
 use Hgabka\SearchBundle\Command\ReindexCommand;
+use Hgabka\SearchBundle\Command\SolrConfigsetCommand;
 use Hgabka\SearchBundle\Controller\SearchPageController;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchema;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
+use Hgabka\SearchBundle\Engine\Solr\SolrClientFactory;
+use Hgabka\SearchBundle\Engine\Solr\SolrEngine;
 use Hgabka\SearchBundle\Extraction\ContentExtractor;
 use Hgabka\SearchBundle\Extraction\FacetValueResolverInterface;
 use Hgabka\SearchBundle\Extraction\HtmlToText;
@@ -28,6 +31,8 @@ use Hgabka\SearchBundle\Taxonomy\TermFacetValueResolver;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
 use InvalidArgumentException;
+use LogicException;
+use Solarium\Client;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -76,6 +81,19 @@ class HgabkaSearchBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('solr')
+                    ->info('The settings of the "solr" engine (Solr 9, solarium/solarium)')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('dsn')
+                            ->info('E.g. "http://user:password@localhost:8983"; may be an env variable')
+                            ->defaultValue('http://localhost:8983')
+                            ->cannotBeEmpty()
+                        ->end()
+                        ->scalarNode('core')->defaultValue('hgabka_search')->cannotBeEmpty()->end()
+                        ->integerNode('timeout')->info('Seconds')->defaultValue(5)->min(1)->end()
+                    ->end()
+                ->end()
                 ->arrayNode('database')
                     ->info('The settings of the "database" engine (MySQL, MariaDB)')
                     ->addDefaultsIfNotSet()
@@ -93,6 +111,8 @@ class HgabkaSearchBundle extends AbstractBundle
 
     /**
      * @param array<string, mixed> $config
+     *
+     * @throws LogicException
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
@@ -112,9 +132,14 @@ class HgabkaSearchBundle extends AbstractBundle
             $container->services()->set(TermFacetValueResolver::class)->tag('hgabka_search.facet_value_resolver');
         }
 
+        $container->services()->set(SolrConfigsetCommand::class)->tag('console.command');
+
         // only the chosen engine is there: the others would ask for their clients, this one for its tables
         if (DatabaseEngine::getName() === $config['engine']) {
             $this->loadDatabaseEngine($config['database']['connection'], $container);
+        }
+        if (SolrEngine::getName() === $config['engine']) {
+            $this->loadSolrEngine($config['solr'], $container);
         }
     }
 
@@ -191,6 +216,30 @@ class HgabkaSearchBundle extends AbstractBundle
         $services->set(NodeChangeListener::class)
             ->args([service(NodeIndexQueue::class)])
             ->tag('doctrine.event_listener', ['event' => 'onFlush'])
+        ;
+    }
+
+    /**
+     * @param array{dsn: string, core: string, timeout: int} $config
+     *
+     * @throws LogicException
+     */
+    private function loadSolrEngine(array $config, ContainerConfigurator $container): void
+    {
+        if (!class_exists(Client::class)) {
+            throw new LogicException('The "solr" search engine needs the client: composer require solarium/solarium');
+        }
+
+        $services = $container->services();
+
+        $services->set(Highlighter::class);
+        $services->set('hgabka_search.solr_client', Client::class)
+            ->factory([SolrClientFactory::class, 'create'])
+            ->args([$config['dsn'], $config['core'], $config['timeout']])
+        ;
+        $services->set(SolrEngine::class)
+            ->args([service('hgabka_search.solr_client'), service(Highlighter::class)])
+            ->tag(EnginePass::TAG)
         ;
     }
 

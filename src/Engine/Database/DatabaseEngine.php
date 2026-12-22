@@ -12,13 +12,11 @@ use Doctrine\DBAL\Exception as DBALException;
 use Hgabka\SearchBundle\Document\SearchDocument;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Highlight\Highlighter;
-use Hgabka\SearchBundle\Highlight\TextFolder;
 use Hgabka\SearchBundle\Query\SearchHit;
 use Hgabka\SearchBundle\Query\SearchQuery;
 use Hgabka\SearchBundle\Query\SearchResult;
 use Hgabka\SearchBundle\Query\SearchSort;
 
-use function array_slice;
 use function count;
 use function in_array;
 use function sprintf;
@@ -32,8 +30,6 @@ use function sprintf;
  */
 final readonly class DatabaseEngine implements SearchEngineInterface
 {
-    private const int MAX_WORDS = 10;
-
     private const int BATCH_SIZE = 100;
 
     private const int MAX_FACET_VALUES = 100;
@@ -106,7 +102,7 @@ final readonly class DatabaseEngine implements SearchEngineInterface
      */
     public function search(SearchQuery $query): SearchResult
     {
-        $words = array_slice(array_values(array_unique(array_map(mb_strtolower(...), TextFolder::words($query->term)))), 0, self::MAX_WORDS);
+        $words = $query->words();
         // a term of punctuation only finds nothing (an empty term finds everything)
         if ([] === $words && '' !== $query->term) {
             return new SearchResult($query);

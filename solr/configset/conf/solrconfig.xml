@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The core of hgabka/search-bundle: Solr 9. -->
+<config>
+    <luceneMatchVersion>9.0</luceneMatchVersion>
+
+    <schemaFactory class="ClassicIndexSchemaFactory"/>
+
+    <updateHandler class="solr.DirectUpdateHandler2">
+        <updateLog>
+            <str name="dir">${solr.ulog.dir:}</str>
+        </updateLog>
+        <autoCommit>
+            <maxTime>15000</maxTime>
+            <openSearcher>false</openSearcher>
+        </autoCommit>
+    </updateHandler>
+
+    <requestHandler name="/select" class="solr.SearchHandler"/>
+</config>

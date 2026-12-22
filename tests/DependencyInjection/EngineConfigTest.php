@@ -2,6 +2,7 @@
 
 namespace Hgabka\SearchBundle\Tests\DependencyInjection;
 
+use Symfony\Component\DependencyInjection\Exception\OutOfBoundsException;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Exception;
 use ArrayObject;
@@ -9,6 +10,7 @@ use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
+use Hgabka\SearchBundle\Engine\Solr\SolrEngine;
 use Hgabka\SearchBundle\HgabkaSearchBundle;
 use Hgabka\SearchBundle\Node\NodeChangeListener;
 use Hgabka\SearchBundle\Node\NodeSearchSource;
@@ -109,6 +111,21 @@ final class EngineConfigTest extends TestCase
         self::assertTrue($container->getDefinition(NodeSearchSource::class)->hasTag('hgabka_search.source'));
         self::assertTrue($container->getDefinition(NodeChangeListener::class)->hasTag('doctrine.event_listener'));
         self::assertTrue($container->hasDefinition(TermFacetValueResolver::class));
+    }
+
+    /**
+     * @throws LogicException
+     * @throws ServiceNotFoundException
+     * @throws OutOfBoundsException
+     */
+    public function testTheSolrEngine(): void
+    {
+        $container = $this->container(['engine' => 'solr', 'solr' => ['core' => 'site']]);
+        $this->loadExtensions($container);
+
+        self::assertTrue($container->getDefinition(SolrEngine::class)->hasTag(EnginePass::TAG));
+        self::assertSame('site', $container->getDefinition('hgabka_search.solr_client')->getArgument(1));
+        self::assertFalse($container->hasDefinition(DatabaseSchemaListener::class));
     }
 
     private function loadExtensions(ContainerBuilder $container): void

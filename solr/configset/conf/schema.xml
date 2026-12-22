@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The schema of hgabka/search-bundle. The texts of a document are in the fields of its language (stemmed)
+    and, copied from there, in the "prefix" fields: the words of a search also match as beginnings of words.
+    Languages other than Hungarian and English use the "general" fields.
+-->
+<schema name="hgabka_search" version="1.6">
+    <fieldType name="string" class="solr.StrField" sortMissingLast="true"/>
+    <fieldType name="plong" class="solr.LongPointField" docValues="true"/>
+    <fieldType name="pfloat" class="solr.FloatPointField" docValues="true"/>
+    <fieldType name="pdate" class="solr.DatePointField" docValues="true" sortMissingLast="true"/>
+    <fieldType name="text_hu" class="solr.TextField" positionIncrementGap="100">
+        <analyzer>
+            <tokenizer class="solr.StandardTokenizerFactory"/>
+            <filter class="solr.LowerCaseFilterFactory"/>
+            <filter class="solr.HungarianLightStemFilterFactory"/>
+            <filter class="solr.ASCIIFoldingFilterFactory"/>
+        </analyzer>
+    </fieldType>
+    <fieldType name="text_en" class="solr.TextField" positionIncrementGap="100">
+        <analyzer>
+            <tokenizer class="solr.StandardTokenizerFactory"/>
+            <filter class="solr.LowerCaseFilterFactory"/>
+            <filter class="solr.EnglishPossessiveFilterFactory"/>
+            <filter class="solr.PorterStemFilterFactory"/>
+            <filter class="solr.ASCIIFoldingFilterFactory"/>
+        </analyzer>
+    </fieldType>
+    <fieldType name="text_general" class="solr.TextField" positionIncrementGap="100">
+        <analyzer>
+            <tokenizer class="solr.StandardTokenizerFactory"/>
+            <filter class="solr.LowerCaseFilterFactory"/>
+            <filter class="solr.ASCIIFoldingFilterFactory"/>
+        </analyzer>
+    </fieldType>
+    <fieldType name="text_prefix" class="solr.TextField" positionIncrementGap="100">
+        <analyzer>
+            <tokenizer class="solr.StandardTokenizerFactory"/>
+            <filter class="solr.LowerCaseFilterFactory"/>
+            <filter class="solr.ASCIIFoldingFilterFactory"/>
+        </analyzer>
+    </fieldType>
+
+    <uniqueKey>id</uniqueKey>
+
+    <field name="id" type="string" indexed="true" stored="true" required="true"/>
+    <field name="_version_" type="plong" indexed="false" stored="false"/>
+    <field name="type" type="string" indexed="true" stored="true" required="true"/>
+    <field name="lang" type="string" indexed="true" stored="true" required="true"/>
+    <field name="url" type="string" indexed="false" stored="true"/>
+    <field name="published_at" type="pdate" indexed="true" stored="true"/>
+    <field name="boost" type="pfloat" indexed="false" stored="false" required="true"/>
+
+    <field name="title_hu" type="text_hu" indexed="true" stored="true"/>
+    <field name="title_en" type="text_en" indexed="true" stored="true"/>
+    <field name="title_general" type="text_general" indexed="true" stored="true"/>
+    <field name="title_prefix" type="text_prefix" indexed="true" stored="false"/>
+    <field name="summary_hu" type="text_hu" indexed="true" stored="true"/>
+    <field name="summary_en" type="text_en" indexed="true" stored="true"/>
+    <field name="summary_general" type="text_general" indexed="true" stored="true"/>
+    <field name="summary_prefix" type="text_prefix" indexed="true" stored="false"/>
+    <field name="content_hu" type="text_hu" indexed="true" stored="true"/>
+    <field name="content_en" type="text_en" indexed="true" stored="true"/>
+    <field name="content_general" type="text_general" indexed="true" stored="true"/>
+    <field name="content_prefix" type="text_prefix" indexed="true" stored="false"/>
+
+    <dynamicField name="facet_*" type="string" indexed="true" stored="false" docValues="true" multiValued="true"/>
+
+    <copyField source="title_hu" dest="title_prefix"/>
+    <copyField source="title_en" dest="title_prefix"/>
+    <copyField source="title_general" dest="title_prefix"/>
+    <copyField source="summary_hu" dest="summary_prefix"/>
+    <copyField source="summary_en" dest="summary_prefix"/>
+    <copyField source="summary_general" dest="summary_prefix"/>
+    <copyField source="content_hu" dest="content_prefix"/>
+    <copyField source="content_en" dest="content_prefix"/>
+    <copyField source="content_general" dest="content_prefix"/>
+</schema>

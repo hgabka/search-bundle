@@ -2,8 +2,10 @@
 
 namespace Hgabka\SearchBundle\Query;
 
+use Hgabka\SearchBundle\Highlight\TextFolder;
 use InvalidArgumentException;
 
+use function array_slice;
 use function sprintf;
 
 /**
@@ -14,6 +16,8 @@ final readonly class SearchQuery
     public const int MAX_TERM_LENGTH = 255;
 
     public const int MAX_LIMIT = 200;
+
+    private const int MAX_WORDS = 10;
 
     public string $term;
 
@@ -49,6 +53,16 @@ final readonly class SearchQuery
         $term = mb_check_encoding($term, 'UTF-8') ? $term : '';
         $term = trim((string) preg_replace('/[\p{C}\s]+/u', ' ', $term));
         $this->term = rtrim(mb_substr($term, 0, self::MAX_TERM_LENGTH));
+    }
+
+    /**
+     * The words of the term the engines search: lowercase, without punctuation and operators, at most ten.
+     *
+     * @return list<string>
+     */
+    public function words(): array
+    {
+        return array_slice(array_values(array_unique(array_map(mb_strtolower(...), TextFolder::words($this->term)))), 0, self::MAX_WORDS);
     }
 
     public function offset(): int

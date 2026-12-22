@@ -41,7 +41,7 @@ jobs:
               uses: shivammathur/setup-php@v2
               with:
                   php-version: '8.4'
-                  extensions: intl, pdo_mysql
+                  extensions: intl, pdo_mysql, curl
                   coverage: none
 
             - name: Read the hgabka packages with git, not with the GitHub API
@@ -53,4 +53,38 @@ jobs:
             - name: Tests
               env:
                   SEARCH_TEST_DATABASE_URL: pdo-mysql://root:db@127.0.0.1:3306/db
-              run: vendor/bin/phpunit --fail-on-skipped
+              run: vendor/bin/phpunit --exclude-filter SolrEngineTest --fail-on-skipped
+
+    solr:
+        runs-on: ubuntu-latest
+        env:
+            GIT_CONFIG_COUNT: 1
+            GIT_CONFIG_KEY_0: 'url.https://github.com/.insteadOf'
+            GIT_CONFIG_VALUE_0: 'git@github.com:'
+            COMPOSER_ROOT_VERSION: '8.99.0'
+        steps:
+            - uses: actions/checkout@v5
+
+            - name: Set up PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: intl, pdo_mysql, curl
+                  coverage: none
+
+            - name: Read the hgabka packages with git, not with the GitHub API
+              run: php -r '$c = json_decode(file_get_contents("composer.json")); foreach ($c->repositories as $r) { $r->{"no-api"} = true; } file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
+
+            - name: Install the dependencies
+              run: composer install --no-interaction --no-progress
+
+            # not a "service": the configset comes from the checkout
+            - name: Start Solr
+              run: |
+                  docker run -d --name solr -p 8983:8983 -v "$PWD/solr/configset:/configset:ro" solr:9 solr-precreate test /configset
+                  timeout 120 sh -c 'until curl -sf "http://127.0.0.1:8983/solr/test/select?q=*:*" -o /dev/null; do sleep 2; done'
+
+            - name: Tests
+              env:
+                  SEARCH_TEST_SOLR_URL: http://127.0.0.1:8983
+              run: vendor/bin/phpunit --filter Solr --fail-on-skipped

@@ -2,7 +2,7 @@
 
 Full text search for Symfony with interchangeable engines.
 
-**Work in progress:** the `database` engine, the indexing of the pages and the search page work; facets and
+**Work in progress:** the `database` and `solr` engines, the indexing of the pages and the search page work; facets and
 autocomplete are not on the frontend yet.
 
 ## Pages
@@ -61,6 +61,47 @@ part of the Doctrine schema of the project: generate a migration after installin
 Every word of the term has to be found as the beginning of a word, without case and accents. There is no
 stemming. Short words and stopwords are found anywhere in the text.
 
+## Solr engine
+
+Solr 9, with the configset of the bundle. Besides the beginnings of words it finds Hungarian and English
+words stemmed, and Solr marks the hits.
+
+```bash
+composer require solarium/solarium
+bin/console hgabka:search:solr:configset /tmp/hgabka_search
+# on the server of Solr, as its user
+solr create -c hgabka_search -d /tmp/hgabka_search
+bin/console hgabka:search:reindex
+```
+
+```yaml
+hgabka_search:
+    engine: solr
+    solr:
+        dsn: '%env(SOLR_DSN)%' # http://localhost:8983
+        core: hgabka_search
+        timeout: 5
+```
+
+Solr has no access control by default: let it listen on localhost only. After an update of the bundle that
+changes the schema, copy the configset over the one of the core (`--force`), reload the core and reindex.
+A development instance with ddev, `.ddev/docker-compose.solr.yaml` (run the configset command with `solr`
+as the directory first):
+
+```yaml
+services:
+  solr:
+    container_name: ddev-${DDEV_SITENAME}-solr
+    image: solr:9
+    expose: ["8983"]
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: $DDEV_APPROOT
+    volumes:
+      - ../solr:/configset:ro
+    command: solr-precreate hgabka_search /configset
+```
+
 ## What is searched
 
 Without attributes: the string and text fields of an entity, HTML as the text a reader sees. Fields with
@@ -100,4 +141,10 @@ The tests of the database engine need a database whose search tables they may dr
 
 ```bash
 SEARCH_TEST_DATABASE_URL=pdo-mysql://db:db@db:3306/db vendor/bin/phpunit
+```
+
+Those of the Solr engine need a core made of `solr/configset`, its documents are removed:
+
+```bash
+SEARCH_TEST_SOLR_URL=http://solr:8983 vendor/bin/phpunit   # the core "test"
 ```
