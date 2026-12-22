@@ -2,7 +2,7 @@
 
 Full text search for Symfony with interchangeable engines.
 
-**Work in progress:** the `database` and `solr` engines, the indexing of the pages and the search page work; facets and
+**Work in progress:** the `database`, `solr` and `elasticsearch` engines, the indexing of the pages and the search page work; facets and
 autocomplete are not on the frontend yet.
 
 ## Pages
@@ -107,6 +107,48 @@ services:
     command: solr-precreate hgabka_search /configset
 ```
 
+## Elasticsearch engine
+
+Elasticsearch 9 with its official client. Hungarian and English words are stemmed, the server marks the hits.
+
+```bash
+composer require elasticsearch/elasticsearch symfony/http-client
+bin/console hgabka:search:reindex
+```
+
+```yaml
+hgabka_search:
+    engine: elasticsearch
+    elasticsearch:
+        dsn: '%env(ELASTICSEARCH_DSN)%' # https://user:password@localhost:9200
+        api_key: null                   # instead of the user and password
+        index_prefix: hgabka_search
+        timeout: 5
+```
+
+The indexes are created when first written, one per language (`<prefix>_hu-...`), behind the aliases
+`<prefix>_hu` and `<prefix>`. Reindexing everything (without `--source` and `--lang`) fills new indexes and
+moves the aliases in one step: the searches see the old content until then. A page saved during a rebuild
+may be missing from the new one. The documents written by your own code, not by a source, are dropped by
+such a rebuild.
+
+A development instance with ddev, `.ddev/docker-compose.elasticsearch.yaml`:
+
+```yaml
+services:
+  elasticsearch:
+    container_name: ddev-${DDEV_SITENAME}-elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    expose: ["9200"]
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: $DDEV_APPROOT
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+```
+
 ## What is searched
 
 Without attributes: the string and text fields of an entity, HTML as the text a reader sees. Fields with
@@ -152,4 +194,10 @@ Those of the Solr engine need a core made of `solr/configset`, its documents are
 
 ```bash
 SEARCH_TEST_SOLR_URL=http://solr:8983 vendor/bin/phpunit   # the core "test"
+```
+
+Those of Elasticsearch remove the indexes `hg_search_test*`:
+
+```bash
+SEARCH_TEST_ELASTICSEARCH_URL=http://elasticsearch:9200 vendor/bin/phpunit
 ```

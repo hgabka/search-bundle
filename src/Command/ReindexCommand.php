@@ -2,6 +2,7 @@
 
 namespace Hgabka\SearchBundle\Command;
 
+use Hgabka\SearchBundle\Engine\RebuildableEngineInterface;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Source\SearchSourceInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -55,21 +56,41 @@ final class ReindexCommand extends Command
             return self::INVALID;
         }
 
+        $counts = [];
+        $documents = static function (SearchSourceInterface $source, string $name) use ($lang, &$counts): iterable {
+            $counts[$name] = 0;
+            foreach ($source->getDocuments($lang) as $document) {
+                ++$counts[$name];
+
+                yield $document;
+            }
+        };
+
+        // everything at once: the searches see the old content until the new one is complete
+        if (null === $only && null === $lang && $this->engine instanceof RebuildableEngineInterface) {
+            $this->engine->rebuild((static function () use ($sources, $documents): iterable {
+                foreach ($sources as $name => $source) {
+                    // yield from would repeat the keys of the sources
+                    foreach ($documents($source, $name) as $document) {
+                        yield $document;
+                    }
+                }
+            })());
+            foreach ($counts as $name => $count) {
+                $io->writeln(sprintf('%s: %d documents', $name, $count));
+            }
+
+            return self::SUCCESS;
+        }
+
         foreach (null === $only ? $sources : [$only => $sources[$only]] as $name => $source) {
             foreach ($source->getTypes() as $type) {
                 $this->engine->clear($type, $lang);
             }
 
-            $count = 0;
-            $this->engine->index((static function () use ($source, $lang, &$count): iterable {
-                foreach ($source->getDocuments($lang) as $document) {
-                    ++$count;
+            $this->engine->index($documents($source, $name));
 
-                    yield $document;
-                }
-            })());
-
-            $io->writeln(sprintf('%s: %d documents', $name, $count));
+            $io->writeln(sprintf('%s: %d documents', $name, $counts[$name]));
         }
 
         return self::SUCCESS;

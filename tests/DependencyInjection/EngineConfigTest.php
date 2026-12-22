@@ -9,6 +9,7 @@ use ArrayObject;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
+use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchEngine;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Engine\Solr\SolrEngine;
 use Hgabka\SearchBundle\HgabkaSearchBundle;
@@ -126,6 +127,21 @@ final class EngineConfigTest extends TestCase
         self::assertTrue($container->getDefinition(SolrEngine::class)->hasTag(EnginePass::TAG));
         self::assertSame('site', $container->getDefinition('hgabka_search.solr_client')->getArgument(1));
         self::assertFalse($container->hasDefinition(DatabaseSchemaListener::class));
+    }
+
+    /**
+     * @throws LogicException
+     * @throws ServiceNotFoundException
+     * @throws OutOfBoundsException
+     */
+    public function testTheElasticsearchEngine(): void
+    {
+        $container = $this->container(['engine' => 'elasticsearch', 'elasticsearch' => ['index_prefix' => 'site']]);
+        $this->loadExtensions($container);
+
+        self::assertTrue($container->getDefinition(ElasticsearchEngine::class)->hasTag(EnginePass::TAG));
+        self::assertSame('site', $container->getDefinition(ElasticsearchEngine::class)->getArgument(2));
+        self::assertFalse($container->hasDefinition(SolrEngine::class));
     }
 
     private function loadExtensions(ContainerBuilder $container): void

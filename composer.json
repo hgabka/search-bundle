@@ -41,12 +41,14 @@
         "symfony/security-core": "^7.3|^8.0"
     },
     "require-dev": {
+        "elasticsearch/elasticsearch": "^9.0",
         "hgabka/acl-bundle": "^7.1|^8.0",
         "hgabka/node-bundle": "^8.19",
         "hgabka/taxonomy-bundle": "^8.10",
         "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^11.0|^12.0|^13.0",
         "solarium/solarium": "^7.0",
+        "symfony/http-client": "^7.3|^8.0",
         "symfony/security-acl": "^7.1|^8.0",
         "symfony/translation": "^7.3|^8.0",
         "symfony/yaml": "^7.3|^8.0",
@@ -80,10 +82,12 @@
         }
     },
     "suggest": {
+        "elasticsearch/elasticsearch": "For the \"elasticsearch\" engine (^9.0, Elasticsearch 9)",
         "ext-curl": "For the \"solr\" engine",
         "solarium/solarium": "For the \"solr\" engine (^7.0)",
         "hgabka/node-bundle": "The pages of the site in the index",
         "hgabka/taxonomy-bundle": "Terms as facet values (their slugs)",
+        "symfony/http-client": "For the \"elasticsearch\" engine",
         "symfony/translation": "The texts of the search templates",
         "symfony/twig-bundle": "The search page and the search templates"
     },

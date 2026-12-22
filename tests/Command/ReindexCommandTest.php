@@ -7,6 +7,7 @@ use Symfony\Component\Console\Exception\LogicException;
 use InvalidArgumentException;
 use Hgabka\SearchBundle\Command\ReindexCommand;
 use Hgabka\SearchBundle\Document\SearchDocument;
+use Hgabka\SearchBundle\Engine\RebuildableEngineInterface;
 use Hgabka\SearchBundle\Source\SearchSourceInterface;
 use Hgabka\SearchBundle\Tests\Fixtures\CollectingEngine;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -29,6 +30,28 @@ final class ReindexCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $tester->execute(['--lang' => 'hu']));
         self::assertSame(['clear page hu', 'index page:1:hu'], $engine->calls->getArrayCopy());
+        self::assertStringContainsString('node: 1 documents', $tester->getDisplay());
+    }
+
+    /**
+     * @throws RuntimeException
+     * @throws LogicException
+     * @throws InvalidArgumentException
+     */
+    public function testEverythingAtOnceIsRebuiltWhenTheEngineCan(): void
+    {
+        $engine = $this->createMock(RebuildableEngineInterface::class);
+        $ids = [];
+        $engine->expects(self::once())->method('rebuild')->willReturnCallback(static function (iterable $documents) use (&$ids): void {
+            foreach ($documents as $document) {
+                $ids[] = $document->id;
+            }
+        });
+        $engine->expects(self::never())->method('clear');
+        $tester = new CommandTester(new ReindexCommand($engine, [$this->source()]));
+
+        self::assertSame(Command::SUCCESS, $tester->execute([]));
+        self::assertSame(['page:1:hu'], $ids);
         self::assertStringContainsString('node: 1 documents', $tester->getDisplay());
     }
 

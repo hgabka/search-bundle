@@ -2,6 +2,7 @@
 
 namespace Hgabka\SearchBundle;
 
+use Elastic\Elasticsearch\Client as ElasticsearchClient;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\PagePartBundle\Api\PagePartSerializer;
 use Hgabka\SearchBundle\Command\ReindexCommand;
@@ -11,6 +12,8 @@ use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchema;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
+use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchClientFactory;
+use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchEngine;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Engine\Solr\SolrClientFactory;
 use Hgabka\SearchBundle\Engine\Solr\SolrEngine;
@@ -36,6 +39,7 @@ use Solarium\Client;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 use function sprintf;
@@ -94,6 +98,20 @@ class HgabkaSearchBundle extends AbstractBundle
                         ->integerNode('timeout')->info('Seconds')->defaultValue(5)->min(1)->end()
                     ->end()
                 ->end()
+                ->arrayNode('elasticsearch')
+                    ->info('The settings of the "elasticsearch" engine (Elasticsearch 9)')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('dsn')
+                            ->info('E.g. "https://user:password@localhost:9200"; may be an env variable')
+                            ->defaultValue('http://localhost:9200')
+                            ->cannotBeEmpty()
+                        ->end()
+                        ->scalarNode('api_key')->info('Instead of a user and password')->defaultNull()->end()
+                        ->scalarNode('index_prefix')->defaultValue('hgabka_search')->cannotBeEmpty()->end()
+                        ->integerNode('timeout')->info('Seconds')->defaultValue(5)->min(1)->end()
+                    ->end()
+                ->end()
                 ->arrayNode('database')
                     ->info('The settings of the "database" engine (MySQL, MariaDB)')
                     ->addDefaultsIfNotSet()
@@ -140,6 +158,9 @@ class HgabkaSearchBundle extends AbstractBundle
         }
         if (SolrEngine::getName() === $config['engine']) {
             $this->loadSolrEngine($config['solr'], $container);
+        }
+        if (ElasticsearchEngine::getName() === $config['engine']) {
+            $this->loadElasticsearchEngine($config['elasticsearch'], $container);
         }
     }
 
@@ -239,6 +260,30 @@ class HgabkaSearchBundle extends AbstractBundle
         ;
         $services->set(SolrEngine::class)
             ->args([service('hgabka_search.solr_client'), service(Highlighter::class)])
+            ->tag(EnginePass::TAG)
+        ;
+    }
+
+    /**
+     * @param array{dsn: string, api_key: null|string, index_prefix: string, timeout: int} $config
+     *
+     * @throws LogicException
+     */
+    private function loadElasticsearchEngine(array $config, ContainerConfigurator $container): void
+    {
+        if (!class_exists(ElasticsearchClient::class) || !class_exists(Psr18Client::class)) {
+            throw new LogicException('The "elasticsearch" search engine needs: composer require elasticsearch/elasticsearch symfony/http-client');
+        }
+
+        $services = $container->services();
+
+        $services->set(Highlighter::class);
+        $services->set('hgabka_search.elasticsearch_client', ElasticsearchClient::class)
+            ->factory([ElasticsearchClientFactory::class, 'create'])
+            ->args([$config['dsn'], $config['api_key'], $config['timeout']])
+        ;
+        $services->set(ElasticsearchEngine::class)
+            ->args([service('hgabka_search.elasticsearch_client'), service(Highlighter::class), $config['index_prefix']])
             ->tag(EnginePass::TAG)
         ;
     }
