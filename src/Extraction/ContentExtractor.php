@@ -4,6 +4,7 @@ namespace Hgabka\SearchBundle\Extraction;
 
 use BackedEnum;
 use DateTimeInterface;
+use Hgabka\SearchBundle\Attribute\SearchWeight;
 use LogicException;
 use ReflectionException;
 use ReflectionMethod;
@@ -27,6 +28,9 @@ final readonly class ContentExtractor
     /** A whole value that is only an address: a URL, a path, an anchor or an internal link */
     private const string ADDRESS = '~^(?:(?:https?|ftp)://|mailto:|tel:|/|#|\[(?:NT|M)\d+\])\S*$~i';
 
+    /** How deep the related objects are followed */
+    private const int MAX_DEPTH = 3;
+
     /**
      * @param iterable<FacetValueResolverInterface> $facetValueResolvers
      */
@@ -46,6 +50,18 @@ final readonly class ContentExtractor
      */
     public function extract(object $object, string $lang): SearchContent
     {
+        return $this->collect($object, $lang, 1);
+    }
+
+    /**
+     * @throws LogicException
+     * @throws ReflectionException
+     * @throws AccessException
+     * @throws InvalidArgumentException
+     * @throws UnexpectedTypeException
+     */
+    private function collect(object $object, string $lang, int $depth): SearchContent
+    {
         $content = new SearchContent();
         if ($object instanceof IndexableInterface && !$object->isSearchable()) {
             return $content;
@@ -55,11 +71,7 @@ final readonly class ContentExtractor
             $value = $this->read($object, $field);
 
             if (null !== $field->weight) {
-                foreach ($this->texts($value) as $text) {
-                    if (!$field->automatic || 1 !== preg_match(self::ADDRESS, trim($text))) {
-                        $content->add($field->weight, $this->htmlToText->convert($text));
-                    }
-                }
+                $this->addValue($content, $field, $value, $lang, $depth);
             }
             if (null !== $field->facet) {
                 foreach ($this->facetValues($value, $lang) as $facetValue) {
@@ -99,19 +111,48 @@ final readonly class ContentExtractor
     }
 
     /**
-     * @return iterable<string>
+     * A related object with searched fields of its own (an entry of a list, say) is a part of the item,
+     * any other object is its string form.
+     *
+     * @throws LogicException
+     * @throws ReflectionException
+     * @throws AccessException
+     * @throws UnexpectedTypeException
      */
-    private function texts(mixed $value): iterable
+    private function addValue(SearchContent $content, SearchField $field, mixed $value, string $lang, int $depth): void
     {
         if (is_iterable($value)) {
             foreach ($value as $item) {
-                yield from $this->texts($item);
+                $this->addValue($content, $field, $item, $lang, $depth);
             }
-        } elseif ($value instanceof BackedEnum) {
-            yield (string) $value->value;
-        } elseif (is_string($value) || $value instanceof Stringable || (is_scalar($value) && !is_bool($value))) {
-            yield (string) $value;
+
+            return;
         }
+
+        if (is_object($value) && !$value instanceof BackedEnum && $depth < self::MAX_DEPTH && $this->hasTexts($value)) {
+            $content->addPart($this->collect($value, $lang, $depth + 1));
+
+            return;
+        }
+
+        $text = match (true) {
+            $value instanceof BackedEnum => (string) $value->value,
+            is_string($value), $value instanceof Stringable, is_scalar($value) && !is_bool($value) => (string) $value,
+            default => '',
+        };
+        if (!$field->automatic || 1 !== preg_match(self::ADDRESS, trim($text))) {
+            $content->add($field->weight ?? SearchWeight::Content, $this->htmlToText->convert($text));
+        }
+    }
+
+    /**
+     * @throws LogicException
+     * @throws ReflectionException
+     */
+    private function hasTexts(object $object): bool
+    {
+        return $object instanceof SearchContentProviderInterface
+            || array_any($this->metadata->getFields($object::class), static fn (SearchField $field): bool => null !== $field->weight);
     }
 
     /**

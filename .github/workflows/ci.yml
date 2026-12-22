@@ -12,6 +12,12 @@ jobs:
     # the database engine: the shared check has no database, its tests are skipped there
     database:
         runs-on: ubuntu-latest
+        # as in the shared check: the hgabka packages over https, without the GitHub API
+        env:
+            GIT_CONFIG_COUNT: 1
+            GIT_CONFIG_KEY_0: 'url.https://github.com/.insteadOf'
+            GIT_CONFIG_VALUE_0: 'git@github.com:'
+            COMPOSER_ROOT_VERSION: '8.99.0'
         strategy:
             fail-fast: false
             matrix:
@@ -37,6 +43,9 @@ jobs:
                   php-version: '8.4'
                   extensions: intl, pdo_mysql
                   coverage: none
+
+            - name: Read the hgabka packages with git, not with the GitHub API
+              run: php -r '$c = json_decode(file_get_contents("composer.json")); foreach ($c->repositories as $r) { $r->{"no-api"} = true; } file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
 
             - name: Install the dependencies
               run: composer install --no-interaction --no-progress

@@ -10,8 +10,10 @@ use LogicException;
 use ArrayObject;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\Persistence\ManagerRegistry;
+use Hgabka\SearchBundle\Attribute\Searchable;
 use Hgabka\SearchBundle\Attribute\SearchWeight;
 use Hgabka\SearchBundle\Extraction\ContentExtractor;
 use Hgabka\SearchBundle\Extraction\FacetValueResolverInterface;
@@ -24,6 +26,7 @@ use Hgabka\SearchBundle\Tests\Fixtures\Entity\Color;
 use Hgabka\SearchBundle\Tests\Fixtures\Entity\Page;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 
 #[CoversClass(ContentExtractor::class)]
@@ -97,6 +100,32 @@ final class ContentExtractorTest extends TestCase
      * @throws AccessException
      * @throws UnexpectedTypeException
      */
+    public function testRelatedObjectsWithSearchedFieldsAreParts(): void
+    {
+        $timeline = new class {
+            /** @var list<object> */
+            #[Searchable]
+            public array $entries = [];
+
+            #[Searchable]
+            public ?object $self = null;
+        };
+        $timeline->entries = [new Block('Egy', '<p>első</p>'), new Block(content: 'második')];
+        // a circle stops at the depth limit
+        $timeline->self = $timeline;
+
+        $content = $this->extractor()->extract($timeline, 'hu');
+
+        self::assertSame('Egy', $content->text(SearchWeight::Summary));
+        self::assertSame('első második', $content->text(SearchWeight::Content));
+    }
+
+    /**
+     * @throws LogicException
+     * @throws ReflectionException
+     * @throws AccessException
+     * @throws UnexpectedTypeException
+     */
     public function testAResolverTellsTheFacetValueOfAnObject(): void
     {
         $resolver = new class implements FacetValueResolverInterface {
@@ -162,7 +191,8 @@ final class ContentExtractorTest extends TestCase
         $config->enableNativeLazyObjects(true);
         $manager = new EntityManager(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]), $config);
         $registry = self::createStub(ManagerRegistry::class);
-        $registry->method('getManagerForClass')->willReturn($manager);
+        // as the real one: only the entities have a manager
+        $registry->method('getManagerForClass')->willReturnCallback(static fn (string $class): ?EntityManager => [] === new ReflectionClass($class)->getAttributes(Entity::class) ? null : $manager);
 
         return new ContentExtractor(new SearchMetadataProvider($registry), new HtmlToText(), PropertyAccess::createPropertyAccessor(), $resolvers);
     }

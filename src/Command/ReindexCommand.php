@@ -1,0 +1,77 @@
+<?php
+
+namespace Hgabka\SearchBundle\Command;
+
+use Hgabka\SearchBundle\Engine\SearchEngineInterface;
+use Hgabka\SearchBundle\Source\SearchSourceInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidArgumentException;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+use function sprintf;
+
+#[AsCommand(name: 'hgabka:search:reindex', description: 'Rebuilds the search index')]
+final class ReindexCommand extends Command
+{
+    /**
+     * @param iterable<SearchSourceInterface> $sources
+     */
+    public function __construct(private readonly SearchEngineInterface $engine, private readonly iterable $sources)
+    {
+        parent::__construct();
+    }
+
+    /**
+     * @throws InvalidArgumentException
+     */
+    protected function configure(): void
+    {
+        $this
+            ->addOption('source', null, InputOption::VALUE_REQUIRED, 'Only this source')
+            ->addOption('lang', null, InputOption::VALUE_REQUIRED, 'Only this language')
+        ;
+    }
+
+    /**
+     * @throws InvalidArgumentException
+     */
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io = new SymfonyStyle($input, $output);
+        $only = $input->getOption('source');
+        $lang = $input->getOption('lang');
+
+        $sources = [];
+        foreach ($this->sources as $source) {
+            $sources[$source->getName()] = $source;
+        }
+        if (null !== $only && !isset($sources[$only])) {
+            $io->error(sprintf('There is no source "%s". Registered: %s.', $only, implode(', ', array_keys($sources)) ?: 'none'));
+
+            return self::INVALID;
+        }
+
+        foreach (null === $only ? $sources : [$only => $sources[$only]] as $name => $source) {
+            foreach ($source->getTypes() as $type) {
+                $this->engine->clear($type, $lang);
+            }
+
+            $count = 0;
+            $this->engine->index((static function () use ($source, $lang, &$count): iterable {
+                foreach ($source->getDocuments($lang) as $document) {
+                    ++$count;
+
+                    yield $document;
+                }
+            })());
+
+            $io->writeln(sprintf('%s: %d documents', $name, $count));
+        }
+
+        return self::SUCCESS;
+    }
+}

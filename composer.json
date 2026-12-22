@@ -22,20 +22,31 @@
     ],
     "require": {
         "php": "^8.4",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
         "doctrine/dbal": "^4.3",
         "doctrine/doctrine-bundle": "^2.13|^3.0",
         "doctrine/orm": "^3.0",
-        "ext-intl": "*",
-        "ext-mbstring": "*",
+        "psr/log": "^3.0",
         "symfony/config": "^7.3|^8.0",
+        "symfony/console": "^7.3|^8.0",
         "symfony/dependency-injection": "^7.3|^8.0",
+        "symfony/event-dispatcher": "^7.3|^8.0",
         "symfony/framework-bundle": "^7.3|^8.0",
+        "symfony/http-foundation": "^7.3|^8.0",
         "symfony/http-kernel": "^7.3|^8.0",
-        "symfony/property-access": "^7.3|^8.0"
+        "symfony/messenger": "^7.3|^8.0",
+        "symfony/property-access": "^7.3|^8.0",
+        "symfony/routing": "^7.3|^8.0",
+        "symfony/security-core": "^7.3|^8.0"
     },
     "require-dev": {
+        "hgabka/acl-bundle": "^7.1|^8.0",
+        "hgabka/node-bundle": "^8.19",
+        "hgabka/taxonomy-bundle": "^8.10",
         "phpstan/phpstan": "^2.4",
-        "phpunit/phpunit": "^11.0|^12.0|^13.0"
+        "phpunit/phpunit": "^11.0|^12.0|^13.0",
+        "symfony/security-acl": "^7.1|^8.0"
     },
     "autoload": {
         "psr-4": {
@@ -48,7 +59,12 @@
         }
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": false,
+            "symfony/flex": false,
+            "symfony/runtime": false
+        }
     },
     "scripts": {
         "test": "phpunit"
@@ -58,5 +74,71 @@
             "dev-master": "8.10.x-dev",
             "dev-v8": "8.10.x-dev"
         }
-    }
+    },
+    "suggest": {
+        "hgabka/node-bundle": "The pages of the site in the index",
+        "hgabka/taxonomy-bundle": "Terms as facet values (their slugs)"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/logger-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/media-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/settings-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/utils-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/seo-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/doctrine-translatable.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/doctrine-translatable-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/email-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/simple-content-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/i18n-routing-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/acl-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/security-acl.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/pagepart-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/node-bundle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "git@github.com:hgabka/taxonomy-bundle.git"
+        }
+    ]
 }

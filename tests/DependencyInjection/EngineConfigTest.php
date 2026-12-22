@@ -10,10 +10,14 @@ use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\HgabkaSearchBundle;
+use Hgabka\SearchBundle\Node\NodeChangeListener;
+use Hgabka\SearchBundle\Node\NodeSearchSource;
+use Hgabka\SearchBundle\Taxonomy\TermFacetValueResolver;
 use Hgabka\SearchBundle\Tests\Fixtures\NullEngine;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
@@ -93,6 +97,20 @@ final class EngineConfigTest extends TestCase
         self::assertFalse($container->hasDefinition(DatabaseSchemaListener::class));
     }
 
+    /**
+     * @throws LogicException
+     * @throws ServiceNotFoundException
+     */
+    public function testThePagesAreASourceWhenTheNodeBundleIsThere(): void
+    {
+        $container = $this->container(['node' => ['enabled' => true, 'excluded_pages' => [stdClass::class]]]);
+        $this->loadExtensions($container);
+
+        self::assertTrue($container->getDefinition(NodeSearchSource::class)->hasTag('hgabka_search.source'));
+        self::assertTrue($container->getDefinition(NodeChangeListener::class)->hasTag('doctrine.event_listener'));
+        self::assertTrue($container->hasDefinition(TermFacetValueResolver::class));
+    }
+
     private function loadExtensions(ContainerBuilder $container): void
     {
         new MergeExtensionConfigurationPass()->process($container);
@@ -113,7 +131,8 @@ final class EngineConfigTest extends TestCase
         $extension = $bundle->getContainerExtension();
         self::assertNotNull($extension);
         $container->registerExtension($extension);
-        $container->loadFromExtension('hgabka_search', $config);
+        // the services of the pages need the whole application
+        $container->loadFromExtension('hgabka_search', $config + ['node' => ['enabled' => false]]);
         $bundle->build($container);
 
         return $container;

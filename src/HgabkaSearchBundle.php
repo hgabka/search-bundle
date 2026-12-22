@@ -2,6 +2,9 @@
 
 namespace Hgabka\SearchBundle;
 
+use Hgabka\NodeBundle\Entity\NodeTranslation;
+use Hgabka\PagePartBundle\Api\PagePartSerializer;
+use Hgabka\SearchBundle\Command\ReindexCommand;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchema;
@@ -12,6 +15,16 @@ use Hgabka\SearchBundle\Extraction\FacetValueResolverInterface;
 use Hgabka\SearchBundle\Extraction\HtmlToText;
 use Hgabka\SearchBundle\Extraction\SearchMetadataProvider;
 use Hgabka\SearchBundle\Highlight\Highlighter;
+use Hgabka\SearchBundle\Node\NodeChangeListener;
+use Hgabka\SearchBundle\Node\NodeDocumentBuilder;
+use Hgabka\SearchBundle\Node\NodeIndexQueue;
+use Hgabka\SearchBundle\Node\NodeSearchSource;
+use Hgabka\SearchBundle\Node\ReindexNode;
+use Hgabka\SearchBundle\Node\ReindexNodeHandler;
+use Hgabka\SearchBundle\Source\SearchSourceInterface;
+use Hgabka\SearchBundle\Taxonomy\TermFacetValueResolver;
+use Hgabka\TaxonomyBundle\Entity\Term;
+use Hgabka\UtilsBundle\Helper\HgabkaUtils;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -33,6 +46,23 @@ class HgabkaSearchBundle extends AbstractBundle
                     ->info('The name of the search engine; fixed at the build of the container (no env variable)')
                     ->defaultValue('database')
                     ->cannotBeEmpty()
+                ->end()
+                ->arrayNode('node')
+                    ->info('The pages of the node bundle as a source (only when it is installed)')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('enabled')->defaultTrue()->end()
+                        ->scalarNode('type')
+                            ->info('The type of the documents of the pages')
+                            ->defaultValue('page')
+                            ->cannotBeEmpty()
+                        ->end()
+                        ->arrayNode('excluded_pages')
+                            ->info('Page classes that are not searched')
+                            ->scalarPrototype()->end()
+                            ->defaultValue([])
+                        ->end()
+                    ->end()
                 ->end()
                 ->arrayNode('database')
                     ->info('The settings of the "database" engine (MySQL, MariaDB)')
@@ -60,6 +90,15 @@ class HgabkaSearchBundle extends AbstractBundle
 
         $this->loadExtraction($container, $builder);
 
+        $this->loadSources($container, $builder);
+        // the classes of the other bundles are only there when they are installed
+        if ($config['node']['enabled'] && class_exists(NodeTranslation::class)) {
+            $this->loadNodeSource($config['node'], $container);
+        }
+        if (class_exists(Term::class)) {
+            $container->services()->set(TermFacetValueResolver::class)->tag('hgabka_search.facet_value_resolver');
+        }
+
         // only the chosen engine is there: the others would ask for their clients, this one for its tables
         if (DatabaseEngine::getName() === $config['engine']) {
             $this->loadDatabaseEngine($config['database']['connection'], $container);
@@ -85,6 +124,56 @@ class HgabkaSearchBundle extends AbstractBundle
         ;
         $services->set(ContentExtractor::class)
             ->args([service(SearchMetadataProvider::class), service(HtmlToText::class), service('property_accessor'), tagged_iterator('hgabka_search.facet_value_resolver')])
+        ;
+    }
+
+    private function loadSources(ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        $builder->registerForAutoconfiguration(SearchSourceInterface::class)->addTag('hgabka_search.source');
+
+        $container->services()
+            ->set(ReindexCommand::class)
+            ->args([service(SearchEngineInterface::class), tagged_iterator('hgabka_search.source')])
+            ->tag('console.command')
+        ;
+    }
+
+    /**
+     * @param array{type: string, excluded_pages: list<class-string>} $config
+     */
+    private function loadNodeSource(array $config, ContainerConfigurator $container): void
+    {
+        $services = $container->services();
+
+        $services->set(NodeDocumentBuilder::class)
+            ->args([
+                service('doctrine.orm.entity_manager'),
+                service(ContentExtractor::class),
+                service(PagePartSerializer::class),
+                service(HgabkaUtils::class),
+                service('router'),
+                service('request_stack'),
+                service('router.request_context'),
+                service('security.access.decision_manager')->nullOnInvalid(),
+                $config['type'],
+                $config['excluded_pages'],
+            ])
+        ;
+        $services->set(NodeSearchSource::class)
+            ->args([service('doctrine.orm.entity_manager'), service(NodeDocumentBuilder::class), service('logger')->nullOnInvalid()])
+            ->tag('hgabka_search.source')
+        ;
+        $services->set(ReindexNodeHandler::class)
+            ->args([service('doctrine.orm.entity_manager'), service(NodeDocumentBuilder::class), service(SearchEngineInterface::class)])
+            ->tag('messenger.message_handler', ['handles' => ReindexNode::class])
+        ;
+        $services->set(NodeIndexQueue::class)
+            ->args([service('messenger.default_bus'), service('logger')->nullOnInvalid()])
+            ->tag('kernel.event_subscriber')
+        ;
+        $services->set(NodeChangeListener::class)
+            ->args([service(NodeIndexQueue::class)])
+            ->tag('doctrine.event_listener', ['event' => 'onFlush'])
         ;
     }
 

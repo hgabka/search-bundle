@@ -2,7 +2,35 @@
 
 Full text search for Symfony with interchangeable engines.
 
-**Work in progress:** the `database` engine works, the indexing of the pages and the frontend are not there yet.
+**Work in progress:** the `database` engine and the indexing of the pages work, the frontend is not there yet.
+
+## Pages
+
+With the node bundle every online page a visitor who is not logged in can see is a document per language,
+with its page parts. A change of a page (publishing, unpublishing, moving, deleting, the editor) sends a
+`ReindexNode` message when the request or the command is over. To index in the background:
+
+```yaml
+framework:
+    messenger:
+        routing:
+            'Hgabka\SearchBundle\Node\ReindexNode': async
+```
+
+Rebuild everything (also after installing, and after changes that save no page, e.g. of the permissions or
+of a renamed term):
+
+```bash
+bin/console hgabka:search:reindex [--source=node] [--lang=hu]
+```
+
+```yaml
+hgabka_search:
+    node:
+        excluded_pages: [App\Entity\Pages\ContactPage]
+```
+
+Other things (products, ...) implement `SearchSourceInterface`.
 
 ## Database engine
 
