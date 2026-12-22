@@ -5,6 +5,16 @@ Teljes szöveges keresés Symfony-hoz, cserélhető motorokkal.
 **Állapot: készül.** Működik a `database`, `solr`, `elasticsearch`, `opensearch` és `meilisearch` motor, az oldalak és a saját
 entitások indexelése, valamint a keresőoldal; a facetek és az automatikus kiegészítés még nincsenek a frontenden.
 
+## Telepítés
+
+```bash
+composer require hgabka/search-bundle
+```
+
+A `config/bundles.php`-ba a `Hgabka\SearchBundle\HgabkaSearchBundle` kerül. Az alapértelmezett `database` motor
+táblái migrációt igényelnek, utána: `bin/console hgabka:search:reindex`. Más motort a
+[konfigurációban](#konfiguráció) és a motor szakaszában leírtak szerint.
+
 ## Oldalak
 
 A node bundle-lel minden online oldal, amelyet egy be nem jelentkezett látogató is lát, nyelvenként egy
