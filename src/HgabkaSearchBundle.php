@@ -17,6 +17,8 @@ use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchClientFactory;
 use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchEngine;
 use Hgabka\SearchBundle\Engine\Elastic\OpenSearchClientFactory;
 use Hgabka\SearchBundle\Engine\Elastic\OpenSearchEngine;
+use Hgabka\SearchBundle\Engine\Meilisearch\MeilisearchClientFactory;
+use Hgabka\SearchBundle\Engine\Meilisearch\MeilisearchEngine;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Engine\Solr\SolrClientFactory;
 use Hgabka\SearchBundle\Engine\Solr\SolrEngine;
@@ -43,6 +45,7 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
 use InvalidArgumentException;
 use LogicException;
+use Meilisearch\Client as MeilisearchClient;
 use OpenSearch\Client as OpenSearchClient;
 use Solarium\Client;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -134,6 +137,18 @@ class HgabkaSearchBundle extends AbstractBundle
                         ->integerNode('timeout')->info('Seconds')->defaultValue(5)->min(1)->end()
                     ->end()
                 ->end()
+                ->arrayNode('meilisearch')
+                    ->info('The settings of the "meilisearch" engine')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('dsn')->info('May be an env variable')->defaultValue('http://localhost:7700')->cannotBeEmpty()->end()
+                        ->scalarNode('api_key')->defaultNull()->end()
+                        ->scalarNode('index')->defaultValue('hgabka_search')->cannotBeEmpty()->end()
+                        ->booleanNode('typo_tolerance')->defaultTrue()->end()
+                        ->integerNode('max_hits')->info('The most matches of a search')->defaultValue(1000)->min(1)->end()
+                        ->integerNode('timeout')->info('Seconds')->defaultValue(5)->min(1)->end()
+                    ->end()
+                ->end()
                 ->arrayNode('database')
                     ->info('The settings of the "database" engine (MySQL, MariaDB)')
                     ->addDefaultsIfNotSet()
@@ -187,6 +202,9 @@ class HgabkaSearchBundle extends AbstractBundle
         }
         if (OpenSearchEngine::getName() === $config['engine']) {
             $this->loadOpenSearchEngine($config['opensearch'], $container);
+        }
+        if (MeilisearchEngine::getName() === $config['engine']) {
+            $this->loadMeilisearchEngine($config['meilisearch'], $container);
         }
     }
 
@@ -358,6 +376,30 @@ class HgabkaSearchBundle extends AbstractBundle
         ;
         $services->set(OpenSearchEngine::class)
             ->args([service('hgabka_search.opensearch_client'), service(Highlighter::class), $config['index_prefix']])
+            ->tag(EnginePass::TAG)
+        ;
+    }
+
+    /**
+     * @param array{dsn: string, api_key: null|string, index: string, typo_tolerance: bool, max_hits: int, timeout: int} $config
+     *
+     * @throws LogicException
+     */
+    private function loadMeilisearchEngine(array $config, ContainerConfigurator $container): void
+    {
+        if (!class_exists(MeilisearchClient::class) || !class_exists(Psr18Client::class)) {
+            throw new LogicException('The "meilisearch" search engine needs: composer require meilisearch/meilisearch-php symfony/http-client');
+        }
+
+        $services = $container->services();
+
+        $services->set(Highlighter::class);
+        $services->set('hgabka_search.meilisearch_client', MeilisearchClient::class)
+            ->factory([MeilisearchClientFactory::class, 'create'])
+            ->args([$config['dsn'], $config['api_key'], $config['timeout']])
+        ;
+        $services->set(MeilisearchEngine::class)
+            ->args([service('hgabka_search.meilisearch_client'), service(Highlighter::class), $config['index'], $config['typo_tolerance'], $config['max_hits']])
             ->tag(EnginePass::TAG)
         ;
     }

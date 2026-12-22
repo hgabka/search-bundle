@@ -5,6 +5,7 @@ namespace Hgabka\SearchBundle\Node;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\ORMInvalidArgumentException;
+use Exception;
 use Hgabka\NodeBundle\Entity\Node;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use LogicException;
@@ -32,6 +33,7 @@ final readonly class ReindexNodeHandler
      * @throws ReflectionException
      * @throws AccessException
      * @throws UnexpectedTypeException
+     * @throws Exception
      */
     public function __invoke(ReindexNode $message): void
     {

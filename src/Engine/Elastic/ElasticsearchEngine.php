@@ -15,12 +15,12 @@ use RuntimeException;
 /**
  * Search in Elasticsearch 9 with its official client.
  */
-final readonly class ElasticsearchEngine extends AbstractElasticEngine
+final class ElasticsearchEngine extends AbstractElasticEngine
 {
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(private Client $client, Highlighter $highlighter, string $prefix = 'hgabka_search')
+    public function __construct(private readonly Client $client, Highlighter $highlighter, string $prefix = 'hgabka_search')
     {
         parent::__construct($highlighter, $prefix);
     }

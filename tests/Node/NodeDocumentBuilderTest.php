@@ -2,6 +2,7 @@
 
 namespace Hgabka\SearchBundle\Tests\Node;
 
+use Exception;
 use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
 use Symfony\Component\PropertyAccess\Exception\AccessException;
 use ReflectionException;
@@ -42,6 +43,7 @@ final class NodeDocumentBuilderTest extends TestCase
      * @throws ReflectionException
      * @throws AccessException
      * @throws UnexpectedTypeException
+     * @throws Exception
      */
     public function testAnOnlinePageBecomesADocument(): void
     {
@@ -73,6 +75,7 @@ final class NodeDocumentBuilderTest extends TestCase
      * @throws ReflectionException
      * @throws AccessException
      * @throws UnexpectedTypeException
+     * @throws Exception
      */
     #[DataProvider('hidden')]
     public function testWhatAVisitorCannotSeeIsNotADocument(array $state): void
@@ -87,6 +90,7 @@ final class NodeDocumentBuilderTest extends TestCase
      * @throws ReflectionException
      * @throws AccessException
      * @throws UnexpectedTypeException
+     * @throws Exception
      */
     public function testEveryLanguageOfAChangedPageIsWrittenOrRemoved(): void
     {
@@ -108,6 +112,7 @@ final class NodeDocumentBuilderTest extends TestCase
      * @throws ReflectionException
      * @throws AccessException
      * @throws UnexpectedTypeException
+     * @throws Exception
      */
     public function testARemovedPageLosesItsDocuments(): void
     {

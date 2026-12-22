@@ -10,6 +10,7 @@ use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EntitySourcePass;
 use Hgabka\SearchBundle\Entity\EntityChangeListener;
 use Hgabka\SearchBundle\Tests\Fixtures\Entity\ProductSource;
+use Hgabka\SearchBundle\Engine\Meilisearch\MeilisearchEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
 use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchEngine;
@@ -177,6 +178,18 @@ final class EngineConfigTest extends TestCase
         new EntitySourcePass()->process($container);
         self::assertTrue($container->hasDefinition(EntityChangeListener::class));
         self::assertCount(1, $container->findTaggedServiceIds(EntitySourcePass::SEARCH_SOURCE_TAG));
+    }
+
+    /**
+     * @throws LogicException
+     * @throws ServiceNotFoundException
+     */
+    public function testTheMeilisearchEngine(): void
+    {
+        $container = $this->container(['engine' => 'meilisearch']);
+        $this->loadExtensions($container);
+
+        self::assertTrue($container->getDefinition(MeilisearchEngine::class)->hasTag(EnginePass::TAG));
     }
 
     private function loadExtensions(ContainerBuilder $container): void

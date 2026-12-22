@@ -2,22 +2,16 @@
 
 Teljes szöveges keresés Symfony-hoz, cserélhető motorokkal.
 
-**Állapot: készül.** Működik a `database`, `solr`, `elasticsearch` és `opensearch` motor, az oldalak és a saját
+**Állapot: készül.** Működik a `database`, `solr`, `elasticsearch`, `opensearch` és `meilisearch` motor, az oldalak és a saját
 entitások indexelése, valamint a keresőoldal; a facetek és az automatikus kiegészítés még nincsenek a frontenden.
 
 ## Oldalak
 
 A node bundle-lel minden online oldal, amelyet egy be nem jelentkezett látogató is lát, nyelvenként egy
 dokumentum, a pagepartjaival együtt. Az oldal változása (publikálás, visszavonás, mozgatás, törlés,
-szerkesztés) egy `ReindexNode` üzenetet küld, amikor a kérés vagy a parancs véget ért. Messenger-útvonal
-nélkül ez azonnal, ugyanabban a folyamatban lefut; worker nem kell hozzá. Háttérben indexeléshez:
-
-```yaml
-framework:
-    messenger:
-        routing:
-            'Hgabka\SearchBundle\Node\ReindexNode': async
-```
+szerkesztés) egy `ReindexNode` üzenetet küld, amikor a kérés vagy a parancs véget ért. Ez alapból azonnal,
+ugyanabban a folyamatban lefut; háttérbe tenni a [Háttérben indexelés](#háttérben-indexelés-messenger)
+szerint lehet.
 
 Teljes újraépítés (telepítés után is, és olyan változás után, amely nem ment oldalt, pl. jogosultságok vagy
 egy elem átnevezése):
@@ -107,13 +101,79 @@ final readonly class ProductSearchSource implements RelatedEntitySourceInterface
 - A `createDocument()` null-t ad, ha az entitásnak az adott nyelven nincs tartalma, vagy nem kell megtalálni
   (pl. inaktív); az `IndexableInterface`-t megvalósító entitás ezt maga is megmondhatja.
 - Kapcsolt entitások nélkül elég az `EntitySourceInterface`. Az entitásnak egyetlen azonosítója legyen.
-- A változások `ReindexEntity` üzenetként mennek el, amikor a kérés vagy a parancs véget ért. Háttérben
-  indexeléshez a `'Hgabka\SearchBundle\Entity\ReindexEntity': async` útvonal kell.
+- A változások `ReindexEntity` üzenetként mennek el, amikor a kérés vagy a parancs véget ért, lásd
+  [Háttérben indexelés](#háttérben-indexelés-messenger).
 - Ami nem a Doctrine unit of workön megy át (DQL vagy SQL update), azt a bundle nem látja, ahogy a kapcsolt
   entitás változását sem (pl. egy kategória neve), hacsak az `entityOf()` el nem vezet tőle az entitáshoz:
   ilyenkor indexeld újra a forrást (`--source=product`).
 
 Ami nem entitás, az a `SearchSourceInterface`-t valósítja meg, és maga hívja a motort.
+
+## Háttérben indexelés (Messenger)
+
+**Alapból nincs teendő.** Útvonal nélkül az üzenet azonnal lefut abban a folyamatban, amelyik a mentést
+végezte (webes kérésnél a válasz elküldése után). Semmi nem kerül sorba vagy adatbázisba, worker nem kell. Ha a
+keresőszerver nem elérhető, a mentés sikerül, a hiba a logba kerül, az index pedig a következő mentésig vagy
+`hgabka:search:reindex`-ig elmarad.
+
+**Mikor érdemes háttérbe tenni:**
+
+- a keresőszerver időnként nem elérhető (külön gépen van, karbantartás): a worker újrapróbálja a sikertelen
+  indexelést;
+- egyszerre sok minden változik (import, tömeges publikálás), és a kérés vagy a parancs ne várjon rá;
+- a szerver mod_php-val fut, vagy az indexelés érezhetően feltartja a kéréseket.
+
+**Hogyan:** két útvonal egy transportra, és egy futó worker.
+
+```yaml
+# config/packages/messenger.yaml
+framework:
+    messenger:
+        failure_transport: failed
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%' # pl. doctrine://default
+                retry_strategy:
+                    max_retries: 5
+                    delay: 10000     # 10 mp, utána egyre ritkábban
+                    multiplier: 4
+            failed: 'doctrine://default?queue_name=failed'
+        routing:
+            'Hgabka\SearchBundle\Node\ReindexNode': async
+            'Hgabka\SearchBundle\Entity\ReindexEntity': async
+```
+
+```bash
+composer require symfony/doctrine-messenger   # ha a transport doctrine://
+bin/console messenger:setup-transports        # létrehozza a tábláit (vagy migrációval)
+```
+
+> **Útvonalat csak workerrel együtt tegyél be.** Worker nélkül az üzenetek a `messenger_messages` táblában
+> gyűlnek, és az index nem frissül.
+
+A workert folyamatosan futtatni kell, pl. systemd-vel (`/etc/systemd/system/messenger-worker.service`):
+
+```ini
+[Unit]
+Description=Messenger worker
+After=network.target
+
+[Service]
+User=www-data
+ExecStart=/usr/bin/php /var/www/projekt/current/bin/console messenger:consume async --time-limit=3600 --memory-limit=256M
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+systemctl enable --now messenger-worker
+```
+
+Deploy után a worker még a régi kóddal fut: futtasd a `bin/console messenger:stop-workers` parancsot, a
+systemd újraindítja. Ami az újrapróbálások után sem sikerült:
+`bin/console messenger:failed:show`, majd `messenger:failed:retry`.
 
 ## Mit írhat be a látogató
 
@@ -254,6 +314,49 @@ hgabka_search:
 ddevhez a fenti Elasticsearch szolgáltatás, `image: opensearchproject/opensearch:3.10.1` értékkel, valamint
 `DISABLE_SECURITY_PLUGIN=true`, `DISABLE_INSTALL_DEMO_CONFIG=true`, `OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m`.
 
+## Meilisearch motor
+
+Meilisearch 1.x. Elütéstűrő: a hasonló szavakat is megtalálja (kikapcsolható). Szótövezés nincs.
+
+```bash
+composer require meilisearch/meilisearch-php symfony/http-client
+bin/console hgabka:search:reindex
+```
+
+```yaml
+hgabka_search:
+    engine: meilisearch
+    meilisearch:
+        dsn: '%env(MEILISEARCH_DSN)%'         # http://localhost:7700
+        api_key: '%env(MEILISEARCH_API_KEY)%' # indexeket is létrehozhasson
+        index: hgabka_search
+        typo_tolerance: true                  # módosítás után: hgabka:search:reindex
+        max_hits: 1000                        # egy keresés legfeljebb ennyi találata
+        timeout: 5
+```
+
+Minden nyelv egy indexben van. A teljes újraindexelés egy `<index>_new` indexet tölt fel, majd egy lépésben
+kicseréli a kettőt; a saját kódból, nem forrásból írt dokumentumok ilyenkor elvesznek. A Meilisearch csak az
+utolsó szót keresi szókezdetként, nem ismeri az `OR`-t és a dokumentum súlyát, ezért a motor külön mezőben
+tárolja a szavak elejét (nagyobb index), az összevonást, a súlyozást, a faceteket és a lapozást pedig maga
+végzi a legfeljebb `max_hits` találaton. A találatok száma ezért legfeljebb ennyi.
+
+Fejlesztői példány ddevvel, `.ddev/docker-compose.meilisearch.yaml`:
+
+```yaml
+services:
+  meilisearch:
+    container_name: ddev-${DDEV_SITENAME}-meilisearch
+    image: getmeili/meilisearch:v1.60.2
+    expose: ["7700"]
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: $DDEV_APPROOT
+    environment:
+      - MEILI_MASTER_KEY=ddev-search-master-key
+      - MEILI_NO_ANALYTICS=true
+```
+
 ## Mire keres
 
 Attribútumok nélkül: az entitás string és text mezőire, a HTML-re úgy, ahogy az olvasó látja. A technikai nevű
@@ -306,4 +409,10 @@ Az Elasticsearch és az OpenSearch tesztjei törlik a `hg_search_test*` indexeke
 ```bash
 SEARCH_TEST_ELASTICSEARCH_URL=http://elasticsearch:9200 vendor/bin/phpunit
 SEARCH_TEST_OPENSEARCH_URL=http://opensearch:9200 vendor/bin/phpunit
+```
+
+A Meilisearch tesztjei a `hg_search_test*` indexeket törlik:
+
+```bash
+SEARCH_TEST_MEILISEARCH_URL=http://meilisearch:7700 SEARCH_TEST_MEILISEARCH_KEY=ddev-search-master-key vendor/bin/phpunit
 ```

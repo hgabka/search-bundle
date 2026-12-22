@@ -27,7 +27,7 @@ use function sprintf;
  * "<prefix>_<lang>-<generation>"; the alias "<prefix>_<lang>" is the one of the language, the alias
  * "<prefix>" has every index. A rebuild fills new indexes and moves the aliases in one step.
  */
-abstract readonly class AbstractElasticEngine implements RebuildableEngineInterface
+abstract class AbstractElasticEngine implements RebuildableEngineInterface
 {
     private const int BATCH_SIZE = 100;
 
@@ -50,7 +50,7 @@ abstract readonly class AbstractElasticEngine implements RebuildableEngineInterf
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(private Highlighter $highlighter, private string $prefix = 'hgabka_search')
+    public function __construct(private readonly Highlighter $highlighter, private readonly string $prefix = 'hgabka_search')
     {
         if (1 !== preg_match('/^[a-z][a-z0-9_]*$/', $prefix)) {
             throw new InvalidArgumentException(sprintf('Invalid index prefix "%s": lowercase letters, digits and "_".', $prefix));

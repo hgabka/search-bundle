@@ -3,6 +3,7 @@
 namespace Hgabka\SearchBundle\Node;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use Hgabka\NodeBundle\Entity\Node;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\NodeBundle\Entity\Pages\LinkPage;
@@ -17,6 +18,7 @@ use Hgabka\UtilsBundle\Helper\HgabkaUtils;
 use InvalidArgumentException;
 use LogicException;
 use ReflectionException;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PropertyAccess\Exception\AccessException;
 use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
@@ -64,6 +66,8 @@ final readonly class NodeDocumentBuilder
     }
 
     /**
+     * @throws ParameterNotFoundException
+     *
      * @return list<string>
      */
     public function getLocales(): array
@@ -79,6 +83,7 @@ final readonly class NodeDocumentBuilder
      * @throws ReflectionException
      * @throws AccessException
      * @throws UnexpectedTypeException
+     * @throws Exception
      */
     public function build(NodeTranslation $translation): ?SearchDocument
     {

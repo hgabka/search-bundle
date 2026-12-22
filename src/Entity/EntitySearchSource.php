@@ -3,6 +3,8 @@
 namespace Hgabka\SearchBundle\Entity;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\ORMInvalidArgumentException;
 use Hgabka\SearchBundle\Document\SearchDocument;
 use Hgabka\SearchBundle\Extraction\IndexableInterface;
 use Hgabka\SearchBundle\Source\SearchSourceInterface;
@@ -70,6 +72,10 @@ final readonly class EntitySearchSource implements SearchSourceInterface
         return isset($values[0]) ? (is_int($values[0]) ? $values[0] : (string) $values[0]) : null;
     }
 
+    /**
+     * @throws ORMException
+     * @throws ORMInvalidArgumentException
+     */
     public function find(int|string $entityId): ?object
     {
         return $this->em->find($this->source->getEntityClass(), $entityId);

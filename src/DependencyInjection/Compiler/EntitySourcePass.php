@@ -9,6 +9,7 @@ use Hgabka\SearchBundle\Entity\ReindexEntityHandler;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Exception\BadMethodCallException;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
@@ -23,6 +24,9 @@ final readonly class EntitySourcePass implements CompilerPassInterface
     /** What the bundle makes of them */
     public const string SEARCH_SOURCE_TAG = 'hgabka_search.entity_search_source';
 
+    /**
+     * @throws BadMethodCallException
+     */
     public function process(ContainerBuilder $container): void
     {
         $sources = array_keys($container->findTaggedServiceIds(self::TAG));

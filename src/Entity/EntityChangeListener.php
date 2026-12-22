@@ -3,6 +3,7 @@
 namespace Hgabka\SearchBundle\Entity;
 
 use Doctrine\ORM\Event\OnFlushEventArgs;
+use LogicException;
 
 /**
  * Notes the entities of the sources a flush writes, removes or changes a collection of.
@@ -16,6 +17,9 @@ final readonly class EntityChangeListener
     {
     }
 
+    /**
+     * @throws LogicException
+     */
     public function onFlush(OnFlushEventArgs $args): void
     {
         $unitOfWork = $args->getObjectManager()->getUnitOfWork();

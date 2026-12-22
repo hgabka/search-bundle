@@ -2,6 +2,7 @@
 
 namespace Hgabka\SearchBundle\Tests\Entity;
 
+use LogicException;
 use Doctrine\DBAL\DriverManager;
 use Hgabka\SearchBundle\Document\SearchDocument;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -83,6 +84,9 @@ final class EntitySourceTest extends TestCase
         self::assertSame(['delete product:1:hu product:1:en'], $calls());
     }
 
+    /**
+     * @throws LogicException
+     */
     public function testDocumentsForARebuild(): void
     {
         $products = [new Product(), new Product(), new Product(), new Product()];

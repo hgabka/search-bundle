@@ -2,6 +2,8 @@
 
 namespace Hgabka\SearchBundle\Entity;
 
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\ORMInvalidArgumentException;
 use Hgabka\SearchBundle\Document\SearchDocument;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 
@@ -20,6 +22,10 @@ final readonly class ReindexEntityHandler
     ) {
     }
 
+    /**
+     * @throws ORMException
+     * @throws ORMInvalidArgumentException
+     */
     public function __invoke(ReindexEntity $message): void
     {
         foreach ($this->sources as $source) {

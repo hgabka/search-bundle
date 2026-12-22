@@ -10,12 +10,12 @@ use OpenSearch\Exception\BadRequestHttpException;
 /**
  * Search in OpenSearch with its official client.
  */
-final readonly class OpenSearchEngine extends AbstractElasticEngine
+final class OpenSearchEngine extends AbstractElasticEngine
 {
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(private Client $client, Highlighter $highlighter, string $prefix = 'hgabka_search')
+    public function __construct(private readonly Client $client, Highlighter $highlighter, string $prefix = 'hgabka_search')
     {
         parent::__construct($highlighter, $prefix);
     }
@@ -25,6 +25,9 @@ final readonly class OpenSearchEngine extends AbstractElasticEngine
         return 'opensearch';
     }
 
+    /**
+     * @throws BadRequestHttpException
+     */
     protected function createIndex(string $index, array $definition): void
     {
         try {

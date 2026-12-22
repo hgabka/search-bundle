@@ -3,6 +3,7 @@
 namespace Hgabka\SearchBundle\Entity;
 
 use ArrayObject;
+use LogicException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -38,6 +39,9 @@ final readonly class EntityIndexQueue implements EventSubscriberInterface
         ];
     }
 
+    /**
+     * @throws LogicException
+     */
     public function add(EntitySearchSource $source, object $entity): void
     {
         // a removed one loses its id by the time the queue is sent
@@ -50,6 +54,9 @@ final readonly class EntityIndexQueue implements EventSubscriberInterface
         $this->messages[$source->getName() . ':' . $id] = new ReindexEntity($source->getName(), $id);
     }
 
+    /**
+     * @throws LogicException
+     */
     public function flush(): void
     {
         foreach ($this->entities as [$source, $entity]) {
