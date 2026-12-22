@@ -112,10 +112,10 @@ final readonly class DatabaseEngine implements SearchEngineInterface
 
         $facets = [];
         foreach ($query->facets as $facet) {
-            $facets[$facet] = $this->countFacet($query, $words, $facet, $minTokenSize);
+            $facets[$facet] = $this->countFacet($query, $facet, $minTokenSize);
         }
 
-        $filter = $this->filter($query, $words, $minTokenSize);
+        $filter = $this->filter($query, $minTokenSize);
         $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . DatabaseSchema::DOCUMENT_TABLE . ' d' . $filter->where(), $filter->params, $filter->types);
         if ($total <= $query->offset()) {
             return new SearchResult($query, total: $total, facets: $facets);
@@ -171,10 +171,9 @@ final readonly class DatabaseEngine implements SearchEngineInterface
     /**
      * The conditions of a query.
      *
-     * @param list<string> $words
-     * @param null|string  $withoutFacet the filter of this facet is left out (to count its values)
+     * @param null|string $withoutFacet the filter of this facet is left out (to count its values)
      */
-    private function filter(SearchQuery $query, array $words, int $minTokenSize, ?string $withoutFacet = null): SqlFilter
+    private function filter(SearchQuery $query, int $minTokenSize, ?string $withoutFacet = null): SqlFilter
     {
         $filter = new SqlFilter();
 
@@ -192,14 +191,21 @@ final readonly class DatabaseEngine implements SearchEngineInterface
             $filter->appendList(' AND f.value IN (?))', $values);
         }
 
-        foreach ($words as $word) {
-            if (mb_strlen($word) >= $minTokenSize && !in_array($word, self::STOPWORDS, true)) {
-                // a word has no operator of the boolean mode in it
-                $filter->add('MATCH(d.title, d.summary, d.content) AGAINST (? IN BOOLEAN MODE)', '+' . $word . '*');
-            } else {
-                $like = $this->like($word);
-                $filter->add('(d.title LIKE ? OR d.summary LIKE ? OR d.content LIKE ?)', $like, $like, $like);
+        foreach ($query->wordGroups() as $group) {
+            $anyOf = [];
+            $params = [];
+            foreach ($group as $word) {
+                if (mb_strlen($word) >= $minTokenSize && !in_array($word, self::STOPWORDS, true)) {
+                    // a word has no operator of the boolean mode in it
+                    $anyOf[] = 'MATCH(d.title, d.summary, d.content) AGAINST (? IN BOOLEAN MODE)';
+                    $params[] = '+' . $word . '*';
+                } else {
+                    $like = $this->like($word);
+                    $anyOf[] = 'd.title LIKE ? OR d.summary LIKE ? OR d.content LIKE ?';
+                    array_push($params, $like, $like, $like);
+                }
             }
+            $filter->add('(' . implode(' OR ', $anyOf) . ')', ...$params);
         }
 
         return $filter;
@@ -231,15 +237,13 @@ final readonly class DatabaseEngine implements SearchEngineInterface
     }
 
     /**
-     * @param list<string> $words
-     *
      * @throws DBALException
      *
      * @return array<string, int>
      */
-    private function countFacet(SearchQuery $query, array $words, string $facet, int $minTokenSize): array
+    private function countFacet(SearchQuery $query, string $facet, int $minTokenSize): array
     {
-        $filter = $this->filter($query, $words, $minTokenSize, $facet);
+        $filter = $this->filter($query, $minTokenSize, $facet);
         $filter->add('c.name = ?', $facet);
 
         $rows = $this->connection->fetchAllKeyValue(

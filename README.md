@@ -33,6 +33,11 @@ hgabka_search:
 
 Other things (products, ...) implement `SearchSourceInterface`.
 
+## What a visitor can type
+
+Every word has to be found. `OR`, `VAGY` (in capitals) or `|` between two words: one of them is enough
+(`symfony 6 OR 7` is "symfony" and ("6" or "7")).
+
 ## Search page
 
 A page of the tree that searches. The project has the entity (and its migration), and allows it as a child type:

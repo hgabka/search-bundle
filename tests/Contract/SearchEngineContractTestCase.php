@@ -74,6 +74,32 @@ abstract class SearchEngineContractTestCase extends TestCase
     /**
      * @throws InvalidArgumentException
      */
+    public function testAnyWordOfAnOrGroup(): void
+    {
+        foreach (['körte OR penge', 'körte VAGY penge', 'körte|penge', 'körte | penge'] as $term) {
+            self::assertSame(['page:2:hu', 'product:1:hu'], $this->sortedIds(new SearchQuery($term)), $term);
+        }
+        self::assertSame(['product:1:hu'], $this->sortedIds(new SearchQuery('metsző körte OR penge')));
+        self::assertSame([], $this->sortedIds(new SearchQuery('körte vagy penge')));
+    }
+
+    /**
+     * The words that are operators in the query language of some engines.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function testOperatorWordsAreWords(): void
+    {
+        $this->engine->index([new SearchDocument('page:8:hu', 'page', 'hu', 'Words', content: 'and or not to')]);
+
+        foreach (['or', 'OR', 'and', 'AND', 'not', 'NOT', 'to', 'TO', 'words or and'] as $term) {
+            self::assertContains('page:8:hu', $this->ids(new SearchQuery($term)), $term);
+        }
+    }
+
+    /**
+     * @throws InvalidArgumentException
+     */
     public function testATitleHitAndTheBoostCount(): void
     {
         self::assertSame('page:1:hu', $this->ids(new SearchQuery('almafa'))[0]);

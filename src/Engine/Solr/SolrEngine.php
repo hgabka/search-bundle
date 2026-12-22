@@ -15,7 +15,6 @@ use Hgabka\SearchBundle\Query\SearchResult;
 use Hgabka\SearchBundle\Query\SearchSort;
 use Solarium\Client;
 use Solarium\Component\Result\Facet\Field as FacetResult;
-use Solarium\Core\Query\Helper;
 use Solarium\Exception\ExceptionInterface;
 use Solarium\Exception\OutOfBoundsException;
 use Solarium\QueryType\Select\Query\Query as SelectQuery;
@@ -131,7 +130,7 @@ final readonly class SolrEngine implements SearchEngineInterface
 
         $select = $this->client->createSelect();
         $select->setQuery('{!boost b=field(boost) v=$qq}');
-        $select->addParam('qq', $this->queryString($words, $languages, $select->getHelper()));
+        $select->addParam('qq', $this->queryString($query->wordGroups(), $languages));
         $select->setFields(['*', 'score']);
         $select->setStart($query->offset())->setRows($query->limit);
 
@@ -214,20 +213,25 @@ final readonly class SolrEngine implements SearchEngineInterface
     }
 
     /**
-     * @param list<string> $words
-     * @param list<string> $languages
+     * The words need no escaping: they are lowercase letters, digits and "_" only (SearchQuery::words()),
+     * so no operator of the parser. Quoting them (as the helper of the client does with "or", "and", "to")
+     * would break the prefix.
+     *
+     * @param list<list<string>> $groups    SearchQuery::wordGroups()
+     * @param list<string>       $languages
      */
-    private function queryString(array $words, array $languages, Helper $helper): string
+    private function queryString(array $groups, array $languages): string
     {
         $required = [];
-        foreach ($words as $word) {
-            $escaped = $helper->escapeTerm($word);
+        foreach ($groups as $group) {
             $anyOf = [];
-            foreach (self::FIELDS as $field => [$stemmed, $prefix]) {
-                foreach ($languages as $language) {
-                    $anyOf[] = $field . '_' . $language . ':(' . $escaped . ')^' . $stemmed;
+            foreach ($group as $word) {
+                foreach (self::FIELDS as $field => [$stemmed, $prefix]) {
+                    foreach ($languages as $language) {
+                        $anyOf[] = $field . '_' . $language . ':' . $word . '^' . $stemmed;
+                    }
+                    $anyOf[] = $field . '_prefix:' . $word . '*^' . $prefix;
                 }
-                $anyOf[] = $field . '_prefix:' . $escaped . '*^' . $prefix;
             }
             $required[] = '+(' . implode(' OR ', $anyOf) . ')';
         }
