@@ -213,7 +213,8 @@ class HgabkaSearchBundle extends AbstractBundle
         parent::build($container);
 
         $container->addCompilerPass(new EnginePass());
-        $container->addCompilerPass(new EntitySourcePass());
+        // before the pass of Messenger (priority 0): that one collects the handlers, a removed one must not be there
+        $container->addCompilerPass(new EntitySourcePass(), priority: 10);
     }
 
     private function loadExtraction(ContainerConfigurator $container, ContainerBuilder $builder): void
