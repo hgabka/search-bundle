@@ -7,6 +7,10 @@ use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchema;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
+use Hgabka\SearchBundle\Extraction\ContentExtractor;
+use Hgabka\SearchBundle\Extraction\FacetValueResolverInterface;
+use Hgabka\SearchBundle\Extraction\HtmlToText;
+use Hgabka\SearchBundle\Extraction\SearchMetadataProvider;
 use Hgabka\SearchBundle\Highlight\Highlighter;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -15,6 +19,7 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 use function sprintf;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 class HgabkaSearchBundle extends AbstractBundle
 {
@@ -53,6 +58,8 @@ class HgabkaSearchBundle extends AbstractBundle
 
         $builder->registerForAutoconfiguration(SearchEngineInterface::class)->addTag(EnginePass::TAG);
 
+        $this->loadExtraction($container, $builder);
+
         // only the chosen engine is there: the others would ask for their clients, this one for its tables
         if (DatabaseEngine::getName() === $config['engine']) {
             $this->loadDatabaseEngine($config['database']['connection'], $container);
@@ -64,6 +71,21 @@ class HgabkaSearchBundle extends AbstractBundle
         parent::build($container);
 
         $container->addCompilerPass(new EnginePass());
+    }
+
+    private function loadExtraction(ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        $builder->registerForAutoconfiguration(FacetValueResolverInterface::class)->addTag('hgabka_search.facet_value_resolver');
+
+        $services = $container->services();
+
+        $services->set(HtmlToText::class);
+        $services->set(SearchMetadataProvider::class)
+            ->args([service('doctrine')->nullOnInvalid()])
+        ;
+        $services->set(ContentExtractor::class)
+            ->args([service(SearchMetadataProvider::class), service(HtmlToText::class), service('property_accessor'), tagged_iterator('hgabka_search.facet_value_resolver')])
+        ;
     }
 
     private function loadDatabaseEngine(string $connection, ContainerConfigurator $container): void

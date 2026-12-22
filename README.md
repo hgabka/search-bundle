@@ -12,6 +12,27 @@ part of the Doctrine schema of the project: generate a migration after installin
 Every word of the term has to be found as the beginning of a word, without case and accents. There is no
 stemming. Short words and stopwords are found anywhere in the text.
 
+## What is searched
+
+Without attributes: the string and text fields of an entity, HTML as the text a reader sees. Fields with
+technical names (`type`, `size`, `slug`, `...Url`, ...), identifiers and values that are only an address are
+left out. `title` and `name` count as the title.
+
+```php
+#[Searchable(SearchWeight::Title)]   // also on a public method
+private string $heading;
+
+#[SearchFacet('tag')]                // filter and count by it
+private Collection $tags;
+
+#[NotSearchable]                     // left out of the automatic fields
+private ?string $note;
+```
+
+With at least one `#[Searchable]` in the class only the marked members are searched. An entity can also
+implement `IndexableInterface` (leave it out) or `SearchContentProviderInterface` (add more), and a
+`FacetValueResolverInterface` service tells the facet value of a related object.
+
 ## Configuration
 
 ```yaml
