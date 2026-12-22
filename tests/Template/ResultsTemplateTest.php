@@ -2,6 +2,8 @@
 
 namespace Hgabka\SearchBundle\Tests\Template;
 
+use Hgabka\SearchBundle\Frontend\FacetGroup;
+use Hgabka\SearchBundle\Frontend\FacetOption;
 use InvalidArgumentException;
 use Twig\Error\SyntaxError;
 use Twig\Error\RuntimeError;
@@ -52,6 +54,25 @@ class ResultsTemplateTest extends TestCase
     }
 
     /**
+     * @throws InvalidArgumentException
+     * @throws LoaderError
+     * @throws RuntimeError
+     * @throws SyntaxError
+     */
+    public function testTheFiltersAreLinksAndThePagerKeepsThem(): void
+    {
+        $result = new SearchResult(new SearchQuery('', filters: ['tags' => ['a']], limit: 1), [new SearchHit('page:1:hu', 'page', 'hu', 'A', '/a')], 2);
+        $groups = [new FacetGroup('tags', 'Tags', [new FacetOption('a', '<Alma>', 2, true, [])])];
+
+        $html = $this->render(['search_term' => '', 'search_result' => $result, 'search_facets' => $groups]);
+
+        self::assertStringContainsString('&lt;Alma&gt;', $html);
+        self::assertStringContainsString('hg-search-facets__option--selected', $html);
+        self::assertStringContainsString('href="?tags%5B0%5D=a&amp;page=2"', $html);
+        self::assertStringContainsString('search.clear', $html);
+    }
+
+    /**
      * @param array<string, mixed> $context
      *
      * @throws LoaderError
@@ -60,7 +81,9 @@ class ResultsTemplateTest extends TestCase
      */
     private function render(array $context): string
     {
-        $twig = new Environment(new FilesystemLoader(__DIR__ . '/../../templates'), ['strict_variables' => true]);
+        $loader = new FilesystemLoader(__DIR__ . '/../../templates');
+        $loader->addPath(__DIR__ . '/../../templates', 'HgabkaSearch');
+        $twig = new Environment($loader, ['strict_variables' => true]);
         $twig->addFilter(new TwigFilter('trans', static fn (string $id): string => $id));
 
         return $twig->render('search/_results.html.twig', $context);

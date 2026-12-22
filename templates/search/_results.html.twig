@@ -1,7 +1,15 @@
-{# search_result: null when the search failed; the highlights are safe HTML #}
+{# search_result: null when the search failed; search_facets: the filters; the highlights are safe HTML #}
 {% if search_result is null %}
     <p class="hg-search__message">{{ 'search.failed'|trans({}, 'hgabka_search') }}</p>
-{% elseif search_term is not empty %}
+{% elseif search_term is not empty or search_result.query.filters %}
+    {% set facets = search_facets|default([]) %}
+    {# what the pager keeps #}
+    {% set params = (search_term is empty ? {} : {q: search_term})|merge(search_result.query.filters) %}
+    {% if facets %}
+        <div class="hg-search-layout">
+        {% include '@HgabkaSearch/search/_facets.html.twig' %}
+        <div class="hg-search-layout__results">
+    {% endif %}
     {% if search_result.total == 0 %}
         <p class="hg-search__message">{{ 'search.nothing'|trans({'%term%': search_term}, 'hgabka_search') }}</p>
     {% else %}
@@ -23,13 +31,17 @@
         {% if last > 1 or current > 1 %}
             <nav class="hg-search-pager" aria-label="{{ 'search.pages'|trans({}, 'hgabka_search') }}">
                 {% if current > 1 %}
-                    <a class="hg-search-pager__link" rel="prev" href="?{{ {q: search_term, page: min(current - 1, last)}|url_encode }}">{{ 'search.previous'|trans({}, 'hgabka_search') }}</a>
+                    <a class="hg-search-pager__link" rel="prev" href="?{{ params|merge({page: min(current - 1, last)})|url_encode }}">{{ 'search.previous'|trans({}, 'hgabka_search') }}</a>
                 {% endif %}
                 <span class="hg-search-pager__status">{{ current }} / {{ last }}</span>
                 {% if current < last %}
-                    <a class="hg-search-pager__link" rel="next" href="?{{ {q: search_term, page: current + 1}|url_encode }}">{{ 'search.next'|trans({}, 'hgabka_search') }}</a>
+                    <a class="hg-search-pager__link" rel="next" href="?{{ params|merge({page: current + 1})|url_encode }}">{{ 'search.next'|trans({}, 'hgabka_search') }}</a>
                 {% endif %}
             </nav>
         {% endif %}
+    {% endif %}
+    {% if facets %}
+        </div>
+        </div>
     {% endif %}
 {% endif %}

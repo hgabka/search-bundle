@@ -3,7 +3,7 @@
 Teljes szöveges keresés Symfony-hoz, cserélhető motorokkal.
 
 **Állapot: készül.** Működik a `database`, `solr`, `elasticsearch`, `opensearch` és `meilisearch` motor, az oldalak és a saját
-entitások indexelése, valamint a keresőoldal; a facetek és az automatikus kiegészítés még nincsenek a frontenden.
+entitások indexelése, valamint a keresőoldal; az automatikus kiegészítés még nincs a frontenden.
 
 ## Telepítés
 
@@ -210,6 +210,37 @@ A nézet beilleszti az `@HgabkaSearch/search/_form.html.twig` (`action`-nel, ha 
 `@HgabkaSearch/search/_results.html.twig` sablont. `getDefaultView()` nélkül egy egyszerű, stílus nélküli oldal
 jelenik meg. A `hgabka_search.node.page_size` az oldalankénti találatok száma. Saját kódból a `SearchService`
 használható.
+
+### Szűrők (facetek)
+
+A keresőoldal a találatok mellett szűrőket mutat, darabszámmal. Egy szűrőn belül bármelyik kiválasztott érték
+elég, a szűrők között mindegyiknek teljesülnie kell. A választás a címben van (`?q=symfony&tags[]=api`), JavaScript
+nem kell hozzá.
+
+1. Jelöld meg az oldal (vagy entitás) mezőit:
+
+```php
+#[SearchFacet]                  // a facet neve a mező neve: "category"
+private ?Term $category = null;
+
+#[SearchFacet('technologies')]  // entitásnál a __toString() az érték
+private Collection $technologies;
+```
+
+2. Sorold fel, melyek látszanak (ebben a sorrendben), majd indexelj újra:
+
+```yaml
+hgabka_search:
+    node:
+        facets:
+            category: { label: 'search.facet.category', taxonomy: project_categories }
+            technologies: { label: 'Technológia' }
+```
+
+A `label` fordítási kulcs vagy maga a szöveg. Taxonómia-elemnél az indexben a szlag van, a `taxonomy` megadásával
+a látogató az elem nevét látja; más értékhez `FacetLabelResolverInterface` szolgáltatás adhat nevet. A saját
+entitások facetjei is számítanak, ha ugyanaz a nevük. Stílus a projektben: `.hg-search-layout`,
+`.hg-search-facets*`.
 
 ## Adatbázis motor
 

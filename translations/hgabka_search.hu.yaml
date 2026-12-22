@@ -8,3 +8,5 @@ search:
     pages: Találati oldalak
     previous: Előző
     next: Következő
+    filters: Szűrők
+    clear: Szűrők törlése

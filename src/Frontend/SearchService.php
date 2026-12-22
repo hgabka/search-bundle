@@ -19,14 +19,17 @@ final readonly class SearchService
     }
 
     /**
-     * An empty term finds nothing here: a search page is not a list of the whole site.
+     * An empty term without filters finds nothing here: a search page is not a list of the whole site.
+     *
+     * @param array<string, list<string>> $filters facet name => chosen values
+     * @param list<string>                $facets  the facets to count
      *
      * @throws InvalidArgumentException when the limit is out of range
      */
-    public function search(string $term, string $lang, int $page = 1, int $limit = 10): SearchResult
+    public function search(string $term, string $lang, int $page = 1, int $limit = 10, array $filters = [], array $facets = []): SearchResult
     {
-        $query = new SearchQuery($term, lang: $lang, page: max(1, min($page, self::MAX_PAGE)), limit: $limit);
+        $query = new SearchQuery($term, lang: $lang, filters: $filters, facets: $facets, page: max(1, min($page, self::MAX_PAGE)), limit: $limit);
 
-        return '' === $query->term ? new SearchResult($query) : $this->engine->search($query);
+        return '' === $query->term && [] === $filters ? new SearchResult($query) : $this->engine->search($query);
     }
 }

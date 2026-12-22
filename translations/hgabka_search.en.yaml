@@ -8,3 +8,5 @@ search:
     pages: Pages of the results
     previous: Previous
     next: Next
+    filters: Filters
+    clear: Clear the filters
