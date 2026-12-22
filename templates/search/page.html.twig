@@ -1,0 +1,15 @@
+{# The plain view of a search page; a project overrides getDefaultView() and includes the parts in its layout. #}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, follow">
+        <title>{{ page.pageTitle }}</title>
+    </head>
+    <body>
+        <h1>{{ page.pageTitle }}</h1>
+        {% include '@HgabkaSearch/search/_form.html.twig' %}
+        {% include '@HgabkaSearch/search/_results.html.twig' %}
+    </body>
+</html>

@@ -2,7 +2,8 @@
 
 Full text search for Symfony with interchangeable engines.
 
-**Work in progress:** the `database` engine and the indexing of the pages work, the frontend is not there yet.
+**Work in progress:** the `database` engine, the indexing of the pages and the search page work; facets and
+autocomplete are not on the frontend yet.
 
 ## Pages
 
@@ -31,6 +32,26 @@ hgabka_search:
 ```
 
 Other things (products, ...) implement `SearchSourceInterface`.
+
+## Search page
+
+A page of the tree that searches. The project has the entity (and its migration), and allows it as a child type:
+
+```php
+#[ORM\Entity]
+#[ORM\Table(name: 'app_search_pages')]
+class SearchPage extends AbstractSearchPage
+{
+    public function getDefaultView(): string
+    {
+        return 'Pages/SearchPage/view.html.twig'; // in the layout of the project
+    }
+}
+```
+
+The view includes `@HgabkaSearch/search/_form.html.twig` (with `action` when it is on another page) and
+`@HgabkaSearch/search/_results.html.twig`. Without `getDefaultView()` a plain, unstyled page is shown.
+`hgabka_search.node.page_size` is the number of hits on a page. In your own code use `SearchService`.
 
 ## Database engine
 

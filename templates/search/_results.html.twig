@@ -1,0 +1,35 @@
+{# search_result: null when the search failed; the highlights are safe HTML #}
+{% if search_result is null %}
+    <p class="hg-search__message">{{ 'search.failed'|trans({}, 'hgabka_search') }}</p>
+{% elseif search_term is not empty %}
+    {% if search_result.total == 0 %}
+        <p class="hg-search__message">{{ 'search.nothing'|trans({'%term%': search_term}, 'hgabka_search') }}</p>
+    {% else %}
+        <p class="hg-search__message">{{ 'search.total'|trans({'%count%': search_result.total}, 'hgabka_search') }}</p>
+        <ol class="hg-search-hits" start="{{ search_result.query.offset + 1 }}">
+            {% for hit in search_result.hits %}
+                <li class="hg-search-hits__item">
+                    <h2 class="hg-search-hits__title">
+                        {% if hit.url %}<a href="{{ hit.url }}">{% endif %}{{ hit.titleHighlight is null ? hit.title : hit.titleHighlight|raw }}{% if hit.url %}</a>{% endif %}
+                    </h2>
+                    {% if hit.textHighlight %}<p class="hg-search-hits__text">{{ hit.textHighlight|raw }}</p>{% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+
+        {% set current = search_result.query.page %}
+        {% set last = search_result.pageCount %}
+        {# also after the last page, to have a way back #}
+        {% if last > 1 or current > 1 %}
+            <nav class="hg-search-pager" aria-label="{{ 'search.pages'|trans({}, 'hgabka_search') }}">
+                {% if current > 1 %}
+                    <a class="hg-search-pager__link" rel="prev" href="?{{ {q: search_term, page: min(current - 1, last)}|url_encode }}">{{ 'search.previous'|trans({}, 'hgabka_search') }}</a>
+                {% endif %}
+                <span class="hg-search-pager__status">{{ current }} / {{ last }}</span>
+                {% if current < last %}
+                    <a class="hg-search-pager__link" rel="next" href="?{{ {q: search_term, page: current + 1}|url_encode }}">{{ 'search.next'|trans({}, 'hgabka_search') }}</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+{% endif %}

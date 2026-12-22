@@ -5,6 +5,7 @@ namespace Hgabka\SearchBundle;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\PagePartBundle\Api\PagePartSerializer;
 use Hgabka\SearchBundle\Command\ReindexCommand;
+use Hgabka\SearchBundle\Controller\SearchPageController;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchema;
@@ -14,6 +15,7 @@ use Hgabka\SearchBundle\Extraction\ContentExtractor;
 use Hgabka\SearchBundle\Extraction\FacetValueResolverInterface;
 use Hgabka\SearchBundle\Extraction\HtmlToText;
 use Hgabka\SearchBundle\Extraction\SearchMetadataProvider;
+use Hgabka\SearchBundle\Frontend\SearchService;
 use Hgabka\SearchBundle\Highlight\Highlighter;
 use Hgabka\SearchBundle\Node\NodeChangeListener;
 use Hgabka\SearchBundle\Node\NodeDocumentBuilder;
@@ -25,6 +27,7 @@ use Hgabka\SearchBundle\Source\SearchSourceInterface;
 use Hgabka\SearchBundle\Taxonomy\TermFacetValueResolver;
 use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
+use InvalidArgumentException;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -38,6 +41,9 @@ class HgabkaSearchBundle extends AbstractBundle
 {
     protected string $extensionAlias = 'hgabka_search';
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
@@ -56,6 +62,12 @@ class HgabkaSearchBundle extends AbstractBundle
                             ->info('The type of the documents of the pages')
                             ->defaultValue('page')
                             ->cannotBeEmpty()
+                        ->end()
+                        ->integerNode('page_size')
+                            ->info('The number of hits on a page of the search page')
+                            ->defaultValue(10)
+                            ->min(1)
+                            ->max(200)
                         ->end()
                         ->arrayNode('excluded_pages')
                             ->info('Page classes that are not searched')
@@ -91,6 +103,7 @@ class HgabkaSearchBundle extends AbstractBundle
         $this->loadExtraction($container, $builder);
 
         $this->loadSources($container, $builder);
+        $container->services()->set(SearchService::class)->args([service(SearchEngineInterface::class)]);
         // the classes of the other bundles are only there when they are installed
         if ($config['node']['enabled'] && class_exists(NodeTranslation::class)) {
             $this->loadNodeSource($config['node'], $container);
@@ -139,12 +152,16 @@ class HgabkaSearchBundle extends AbstractBundle
     }
 
     /**
-     * @param array{type: string, excluded_pages: list<class-string>} $config
+     * @param array{type: string, page_size: int, excluded_pages: list<class-string>} $config
      */
     private function loadNodeSource(array $config, ContainerConfigurator $container): void
     {
         $services = $container->services();
 
+        $services->set(SearchPageController::class)
+            ->args([service(SearchService::class), $config['page_size'], service('logger')->nullOnInvalid()])
+            ->tag('controller.service_arguments')
+        ;
         $services->set(NodeDocumentBuilder::class)
             ->args([
                 service('doctrine.orm.entity_manager'),

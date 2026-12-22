@@ -1,0 +1,10 @@
+search:
+    label: Search the site
+    placeholder: What are you looking for?
+    submit: Search
+    total: '{1}%count% result|]1,Inf[%count% results'
+    nothing: 'Nothing was found for “%term%”'
+    failed: The search is not available now, please try again later.
+    pages: Pages of the results
+    previous: Previous
+    next: Next

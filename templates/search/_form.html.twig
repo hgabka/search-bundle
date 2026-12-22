@@ -1,0 +1,6 @@
+{# action: the url of the search page; empty on the search page itself #}
+<form class="hg-search-form" method="get" action="{{ action|default('') }}" role="search">
+    <input class="hg-search-form__input" type="search" name="q" value="{{ search_term|default('') }}" maxlength="255"
+           placeholder="{{ 'search.placeholder'|trans({}, 'hgabka_search') }}" aria-label="{{ 'search.label'|trans({}, 'hgabka_search') }}">
+    <button class="hg-search-form__button" type="submit">{{ 'search.submit'|trans({}, 'hgabka_search') }}</button>
+</form>

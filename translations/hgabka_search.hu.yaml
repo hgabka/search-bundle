@@ -1,0 +1,10 @@
+search:
+    label: Keresés az oldalon
+    placeholder: Mit keresel?
+    submit: Keresés
+    total: '%count% találat'
+    nothing: 'Nincs találat erre: „%term%”'
+    failed: A keresés most nem elérhető, próbáld meg később.
+    pages: Találati oldalak
+    previous: Előző
+    next: Következő
