@@ -7,9 +7,13 @@ use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Exception;
 use ArrayObject;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
+use Hgabka\SearchBundle\DependencyInjection\Compiler\EntitySourcePass;
+use Hgabka\SearchBundle\Entity\EntityChangeListener;
+use Hgabka\SearchBundle\Tests\Fixtures\Entity\ProductSource;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
 use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchEngine;
+use Hgabka\SearchBundle\Engine\Elastic\OpenSearchEngine;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Engine\Solr\SolrEngine;
 use Hgabka\SearchBundle\HgabkaSearchBundle;
@@ -142,6 +146,37 @@ final class EngineConfigTest extends TestCase
         self::assertTrue($container->getDefinition(ElasticsearchEngine::class)->hasTag(EnginePass::TAG));
         self::assertSame('site', $container->getDefinition(ElasticsearchEngine::class)->getArgument(2));
         self::assertFalse($container->hasDefinition(SolrEngine::class));
+    }
+
+    /**
+     * @throws LogicException
+     * @throws ServiceNotFoundException
+     */
+    public function testTheOpenSearchEngine(): void
+    {
+        $container = $this->container(['engine' => 'opensearch']);
+        $this->loadExtensions($container);
+
+        self::assertTrue($container->getDefinition(OpenSearchEngine::class)->hasTag(EnginePass::TAG));
+        self::assertFalse($container->hasDefinition(ElasticsearchEngine::class));
+    }
+
+    /**
+     * @throws LogicException
+     */
+    public function testEntitiesAreWatchedOnlyWithASourceOfThem(): void
+    {
+        $container = $this->container([]);
+        $this->loadExtensions($container);
+        new EntitySourcePass()->process($container);
+        self::assertFalse($container->hasDefinition(EntityChangeListener::class));
+
+        $container = $this->container([]);
+        $this->loadExtensions($container);
+        $container->register(ProductSource::class)->addTag(EntitySourcePass::TAG);
+        new EntitySourcePass()->process($container);
+        self::assertTrue($container->hasDefinition(EntityChangeListener::class));
+        self::assertCount(1, $container->findTaggedServiceIds(EntitySourcePass::SEARCH_SOURCE_TAG));
     }
 
     private function loadExtensions(ContainerBuilder $container): void

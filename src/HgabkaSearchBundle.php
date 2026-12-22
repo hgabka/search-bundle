@@ -9,14 +9,22 @@ use Hgabka\SearchBundle\Command\ReindexCommand;
 use Hgabka\SearchBundle\Command\SolrConfigsetCommand;
 use Hgabka\SearchBundle\Controller\SearchPageController;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
+use Hgabka\SearchBundle\DependencyInjection\Compiler\EntitySourcePass;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchema;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
 use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchClientFactory;
 use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchEngine;
+use Hgabka\SearchBundle\Engine\Elastic\OpenSearchClientFactory;
+use Hgabka\SearchBundle\Engine\Elastic\OpenSearchEngine;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Engine\Solr\SolrClientFactory;
 use Hgabka\SearchBundle\Engine\Solr\SolrEngine;
+use Hgabka\SearchBundle\Entity\EntityChangeListener;
+use Hgabka\SearchBundle\Entity\EntityIndexQueue;
+use Hgabka\SearchBundle\Entity\EntitySourceInterface;
+use Hgabka\SearchBundle\Entity\ReindexEntity;
+use Hgabka\SearchBundle\Entity\ReindexEntityHandler;
 use Hgabka\SearchBundle\Extraction\ContentExtractor;
 use Hgabka\SearchBundle\Extraction\FacetValueResolverInterface;
 use Hgabka\SearchBundle\Extraction\HtmlToText;
@@ -35,6 +43,7 @@ use Hgabka\TaxonomyBundle\Entity\Term;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
 use InvalidArgumentException;
 use LogicException;
+use OpenSearch\Client as OpenSearchClient;
 use Solarium\Client;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -112,6 +121,19 @@ class HgabkaSearchBundle extends AbstractBundle
                         ->integerNode('timeout')->info('Seconds')->defaultValue(5)->min(1)->end()
                     ->end()
                 ->end()
+                ->arrayNode('opensearch')
+                    ->info('The settings of the "opensearch" engine')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('dsn')
+                            ->info('E.g. "https://user:password@localhost:9200"; may be an env variable')
+                            ->defaultValue('http://localhost:9200')
+                            ->cannotBeEmpty()
+                        ->end()
+                        ->scalarNode('index_prefix')->defaultValue('hgabka_search')->cannotBeEmpty()->end()
+                        ->integerNode('timeout')->info('Seconds')->defaultValue(5)->min(1)->end()
+                    ->end()
+                ->end()
                 ->arrayNode('database')
                     ->info('The settings of the "database" engine (MySQL, MariaDB)')
                     ->addDefaultsIfNotSet()
@@ -141,6 +163,7 @@ class HgabkaSearchBundle extends AbstractBundle
         $this->loadExtraction($container, $builder);
 
         $this->loadSources($container, $builder);
+        $this->loadEntitySources($container, $builder);
         $container->services()->set(SearchService::class)->args([service(SearchEngineInterface::class)]);
         // the classes of the other bundles are only there when they are installed
         if ($config['node']['enabled'] && class_exists(NodeTranslation::class)) {
@@ -162,6 +185,9 @@ class HgabkaSearchBundle extends AbstractBundle
         if (ElasticsearchEngine::getName() === $config['engine']) {
             $this->loadElasticsearchEngine($config['elasticsearch'], $container);
         }
+        if (OpenSearchEngine::getName() === $config['engine']) {
+            $this->loadOpenSearchEngine($config['opensearch'], $container);
+        }
     }
 
     public function build(ContainerBuilder $container): void
@@ -169,6 +195,7 @@ class HgabkaSearchBundle extends AbstractBundle
         parent::build($container);
 
         $container->addCompilerPass(new EnginePass());
+        $container->addCompilerPass(new EntitySourcePass());
     }
 
     private function loadExtraction(ContainerConfigurator $container, ContainerBuilder $builder): void
@@ -194,6 +221,29 @@ class HgabkaSearchBundle extends AbstractBundle
             ->set(ReindexCommand::class)
             ->args([service(SearchEngineInterface::class), tagged_iterator('hgabka_search.source')])
             ->tag('console.command')
+        ;
+    }
+
+    /**
+     * Removed by EntitySourcePass when the project has no source of entities.
+     */
+    private function loadEntitySources(ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        $builder->registerForAutoconfiguration(EntitySourceInterface::class)->addTag(EntitySourcePass::TAG);
+
+        $services = $container->services();
+
+        $services->set(EntityIndexQueue::class)
+            ->args([service('messenger.default_bus'), service('logger')->nullOnInvalid()])
+            ->tag('kernel.event_subscriber')
+        ;
+        $services->set(EntityChangeListener::class)
+            ->args([tagged_iterator(EntitySourcePass::SEARCH_SOURCE_TAG), service(EntityIndexQueue::class)])
+            ->tag('doctrine.event_listener', ['event' => 'onFlush'])
+        ;
+        $services->set(ReindexEntityHandler::class)
+            ->args([tagged_iterator(EntitySourcePass::SEARCH_SOURCE_TAG), service(SearchEngineInterface::class)])
+            ->tag('messenger.message_handler', ['handles' => ReindexEntity::class])
         ;
     }
 
@@ -284,6 +334,30 @@ class HgabkaSearchBundle extends AbstractBundle
         ;
         $services->set(ElasticsearchEngine::class)
             ->args([service('hgabka_search.elasticsearch_client'), service(Highlighter::class), $config['index_prefix']])
+            ->tag(EnginePass::TAG)
+        ;
+    }
+
+    /**
+     * @param array{dsn: string, index_prefix: string, timeout: int} $config
+     *
+     * @throws LogicException
+     */
+    private function loadOpenSearchEngine(array $config, ContainerConfigurator $container): void
+    {
+        if (!class_exists(OpenSearchClient::class) || !class_exists(Psr18Client::class)) {
+            throw new LogicException('The "opensearch" search engine needs: composer require opensearch-project/opensearch-php symfony/http-client');
+        }
+
+        $services = $container->services();
+
+        $services->set(Highlighter::class);
+        $services->set('hgabka_search.opensearch_client', OpenSearchClient::class)
+            ->factory([OpenSearchClientFactory::class, 'create'])
+            ->args([$config['dsn'], $config['timeout']])
+        ;
+        $services->set(OpenSearchEngine::class)
+            ->args([service('hgabka_search.opensearch_client'), service(Highlighter::class), $config['index_prefix']])
             ->tag(EnginePass::TAG)
         ;
     }

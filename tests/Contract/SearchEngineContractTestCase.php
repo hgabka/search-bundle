@@ -13,7 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * What every engine has to do. An engine extends it and gives an empty engine of its own.
- */
+ */use Throwable;
+
 abstract class SearchEngineContractTestCase extends TestCase
 {
     protected SearchEngineInterface $engine;
@@ -33,6 +34,18 @@ abstract class SearchEngineContractTestCase extends TestCase
     }
 
     abstract protected function createEngine(): SearchEngineInterface;
+
+    /**
+     * @throws Throwable
+     */
+    public function testNothingToIndexOrDeleteIsFine(): void
+    {
+        $engine = $this->createEngine();
+        $engine->index([]);
+        $engine->delete([]);
+
+        $this->expectNotToPerformAssertions();
+    }
 
     /**
      * @throws InvalidArgumentException
