@@ -441,7 +441,7 @@ hgabka_search:
         enabled: true
         retention_days: 180
         max_entries: 10000
-        admin_group: admin.group
+        admin_group: hg_search.group
 ```
 
 Bekapcsolás után migráció kell. Kifejezésenként és nyelvenként egy sor készül (hányszor keresték, mennyi volt utoljára a találat), a látogatóról semmi; az e-mail címet vagy hosszú számsort tartalmazó kifejezés nem kerül be. Csak a beírt keresés számít, a lapozás és a szűrés nem. Az admin listán szűrhető a találat nélküli keresés. A régi sorokat a `hgabka:search:log:cleanup` törli (cron-bundle-lel magától fut).

@@ -19,3 +19,5 @@ log:
     results: 'Találatok (utoljára)'
     last_searched: 'Utoljára'
     nothing_found: 'Csak találat nélküliek'
+hg_search:
+    group: Keresés

@@ -19,3 +19,5 @@ log:
     results: 'Hits (last time)'
     last_searched: 'Last time'
     nothing_found: 'Only without hits'
+hg_search:
+    group: Search

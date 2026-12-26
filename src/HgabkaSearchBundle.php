@@ -150,7 +150,7 @@ class HgabkaSearchBundle extends AbstractBundle
                         ->integerNode('retention_days')->info('A term not searched for this long is removed')->defaultValue(180)->min(1)->end()
                         ->integerNode('max_entries')->defaultValue(10000)->min(1)->end()
                         ->scalarNode('connection')->info('The name of the Doctrine connection')->defaultValue('default')->cannotBeEmpty()->end()
-                        ->scalarNode('admin_group')->info('The group of the admin menu')->defaultValue('admin.group')->cannotBeEmpty()->end()
+                        ->scalarNode('admin_group')->info('The group of the admin menu')->defaultValue('hg_search.group')->cannotBeEmpty()->end()
                     ->end()
                 ->end()
                 ->arrayNode('solr')
