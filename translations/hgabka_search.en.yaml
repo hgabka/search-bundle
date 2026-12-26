@@ -23,3 +23,5 @@ hg_search:
     group: Search
 breadcrumb:
     link_search_log_list: Searches
+list:
+    label__actions: Actions

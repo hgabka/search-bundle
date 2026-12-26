@@ -23,3 +23,5 @@ hg_search:
     group: Keresés
 breadcrumb:
     link_search_log_list: Keresések
+list:
+    label__actions: Műveletek
