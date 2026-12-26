@@ -21,3 +21,5 @@ log:
     nothing_found: 'Only without hits'
 hg_search:
     group: Search
+breadcrumb:
+    link_search_log_list: Searches

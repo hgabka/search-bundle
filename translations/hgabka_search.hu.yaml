@@ -21,3 +21,5 @@ log:
     nothing_found: 'Csak találat nélküliek'
 hg_search:
     group: Keresés
+breadcrumb:
+    link_search_log_list: Keresések

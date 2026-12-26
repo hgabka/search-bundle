@@ -338,6 +338,8 @@ class HgabkaSearchBundle extends AbstractBundle
                     'group' => $config['admin_group'],
                     'label' => 'log.admin',
                     'translation_domain' => 'hgabka_search',
+                    // the title and the breadcrumb: "breadcrumb.link_search_log_list"
+                    'label_translator_strategy' => 'sonata.admin.label.strategy.underscore',
                     'icon' => '<i class="fa fa-search"></i>',
                 ])
             ;
