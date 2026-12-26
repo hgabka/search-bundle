@@ -1,0 +1,4 @@
+hg_search:
+    cron:
+        reindex_scheduled: Az időzített pagepartok miatt változott oldalak újraindexelése
+        log_cleanup: A keresési napló régi sorainak törlése

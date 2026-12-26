@@ -2,6 +2,7 @@
 <aside class="hg-search-facets" aria-label="{{ 'search.filters'|trans({}, 'hgabka_search') }}">
     {% for group in facets %}
         <div class="hg-search-facets__group">
+            {% block group %}
             <h2 class="hg-search-facets__title">{{ group.label|trans }}</h2>
             <ul class="hg-search-facets__list">
                 {% for option in group.options %}
@@ -14,6 +15,7 @@
                     </li>
                 {% endfor %}
             </ul>
+            {% endblock %}
         </div>
     {% endfor %}
     {% if search_result.query.filters %}

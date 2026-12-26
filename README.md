@@ -419,6 +419,71 @@ Ha az osztályban van legalább egy `#[Searchable]`, csak a megjelölt tagokban 
 megvalósíthatja az `IndexableInterface`-t (kihagyás) vagy a `SearchContentProviderInterface`-t (további
 tartalom), egy `FacetValueResolverInterface` szolgáltatás pedig megadja egy kapcsolt objektum facet-értékét.
 
+## Javaslatok gépelés közben
+
+A keresőoldal mezője gépelés közben felajánlja az első találatok címét (a `?suggest=…` kérés JSON-t ad). A szkript a bundle `public/suggest.js` fájlja (`bin/console assets:install`), függősége nincs, stílust nem hoz: a lista osztályai `hg-search-suggestions` és `hg-search-suggestions__item`, a kijelölt elemen `aria-selected="true"` van.
+
+```yaml
+hgabka_search:
+    node:
+        suggestions: 6   # 0: nincs
+```
+
+Máshol (pl. a fejlécben) lévő mezőnél: `{% include '@HgabkaSearch/search/_form.html.twig' with {action: <a keresőoldal url-je>, suggest: true} %}`.
+
+## Keresési napló
+
+Alapból ki van kapcsolva, mert táblát igényel (MySQL, MariaDB):
+
+```yaml
+hgabka_search:
+    log:
+        enabled: true
+        retention_days: 180
+        max_entries: 10000
+        admin_group: admin.group
+```
+
+Bekapcsolás után migráció kell. Kifejezésenként és nyelvenként egy sor készül (hányszor keresték, mennyi volt utoljára a találat), a látogatóról semmi; az e-mail címet vagy hosszú számsort tartalmazó kifejezés nem kerül be. Csak a beírt keresés számít, a lapozás és a szűrés nem. Az admin listán szűrhető a találat nélküli keresés. A régi sorokat a `hgabka:search:log:cleanup` törli (cron-bundle-lel magától fut).
+
+## Időzített pagepartok
+
+Az indexbe csak az éppen látható pagepart kerül. A megjelenés és az eltűnés mentés nélkül történik, ezért a `hgabka:search:reindex-scheduled` parancs az utóbbi 60 percben (`--since`) átlépett időpontok oldalait újraindexeli. A cron-bundle 5 percenként futtatja; nélküle a crontabba kell felvenni.
+
+## Bővítés a projektből
+
+A bundle fájljait nem kell felülírni. Az események (a `Hgabka\SearchBundle\Event` névtérben, `#[AsEventListener]`-rel):
+
+| Esemény | Mikor | Mire jó |
+| --- | --- | --- |
+| `SearchEvent` | keresés előtt | szinonima, mindig érvényes szűrő, más rendezés (`$event->query->withTerm()`, `withFilter()`, `withTypes()`, `withSort()`) |
+| `SearchResultEvent` | keresés után | találat átrendezése, kiemelése |
+| `DocumentEvent` | oldal vagy entitás indexelése előtt | súlyozás, plusz szöveg vagy facet; `null`: ne kerüljön be |
+| `SuggestEvent` | javaslatok | saját javaslat, törlés, sorrend |
+| `SearchLogEvent` | naplózás előtt | kifejezés átírása; `null`: ne kerüljön be |
+
+```php
+#[AsEventListener]
+public function onDocument(DocumentEvent $event): void
+{
+    if ($event->subject instanceof NewsPage && null !== $event->document) {
+        // a readonly dokumentum helyett új készül
+        $d = $event->document;
+        $event->document = new SearchDocument($d->id, $d->type, $d->lang, $d->title, $d->summary, $d->content, $d->url, $d->date, 2.0, $d->facets);
+    }
+}
+```
+
+A `SearchEvent` a látogató kérését nem írja át: a linkekben és a mezőben az marad, amit beírt. Ha az indexelt tartalmat befolyásoló listener változik, `hgabka:search:reindex` kell.
+
+Ha egy egész lépés más:
+
+- **Szolgáltatás cseréje vagy dekorálása:** `SearchServiceInterface`, `SuggesterInterface`, `SearchLoggerInterface`, `SearchEngineInterface`.
+- **Tartalom:** `SearchContentProviderInterface`, `IndexableInterface`, `FacetValueResolverInterface`, `FacetLabelResolverInterface`, `EntitySourceInterface`, `SearchSourceInterface`.
+- **Keresőoldal:** a `SearchPageController` örökölhető (`extendContext()`, `log()`, `suggestions()`); a saját osztály `readonly`, szolgáltatás `controller.service_arguments` taggel, és a keresőoldal `getControllerAction()` metódusa adja vissza.
+- **Sablonok:** a `templates/bundles/HgabkaSearchBundle/search/` alatt `{% extends '@!HgabkaSearch/search/_results.html.twig' %}`, és csak a kívánt blokk: `hit`, `hit_title`, `hit_text`, `nothing`, `pager`; az űrlapnál `fields`, a facetnél `group`, az oldalnál `content`.
+- **JavaScript:** az űrlap `hg-search:suggestions` (a `detail.items` módosítható) és `hg-search:choose` eseményt küld, mindkettő `preventDefault()`-tal leállítható.
+
 ## Konfiguráció
 
 ```yaml

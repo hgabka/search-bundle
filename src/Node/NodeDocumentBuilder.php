@@ -12,11 +12,13 @@ use Hgabka\PagePartBundle\Entity\PagePartRef;
 use Hgabka\PagePartBundle\Helper\HasPagePartsInterface;
 use Hgabka\PagePartBundle\Repository\PagePartRefRepository;
 use Hgabka\SearchBundle\Document\SearchDocument;
+use Hgabka\SearchBundle\Event\DocumentEvent;
 use Hgabka\SearchBundle\Extraction\ContentExtractor;
 use Hgabka\SearchBundle\Extraction\IndexableInterface;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
 use InvalidArgumentException;
 use LogicException;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use ReflectionException;
 use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -52,6 +54,7 @@ final readonly class NodeDocumentBuilder
         private ?AccessDecisionManagerInterface $accessDecisionManager = null,
         private string $type = 'page',
         private array $excludedPages = [],
+        private ?EventDispatcherInterface $dispatcher = null,
     ) {
     }
 
@@ -112,20 +115,23 @@ final readonly class NodeDocumentBuilder
             /** @var PagePartRefRepository $repository */
             $repository = $this->em->getRepository(PagePartRef::class);
             foreach ($this->pageParts->getContexts($page) as $context) {
-                foreach ($repository->getPageParts($page, $context) as $pagePart) {
+                foreach ($repository->getPageParts($page, $context, true) as $pagePart) {
                     $content->addPart($this->extractor->extract($pagePart, $lang));
                 }
             }
         }
 
-        return $content->toDocument(
+        $event = new DocumentEvent($content->toDocument(
             self::id($this->type, (int) $node->getId(), $lang),
             $this->type,
             $lang,
             (string) $translation->getTitle(),
             $this->url($translation),
             $translation->getUpdated(),
-        );
+        ), $page);
+        $this->dispatcher?->dispatch($event);
+
+        return $event->document;
     }
 
     private function isPublic(Node $node): bool

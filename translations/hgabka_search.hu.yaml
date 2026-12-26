@@ -1,4 +1,5 @@
 search:
+    suggestions: Javaslatok
     label: Keresés az oldalon
     placeholder: Mit keresel?
     submit: Keresés
@@ -10,3 +11,11 @@ search:
     next: Következő
     filters: Szűrők
     clear: Szűrők törlése
+log:
+    admin: 'Keresések'
+    term: 'Kifejezés'
+    lang: 'Nyelv'
+    searches: 'Keresések száma'
+    results: 'Találatok (utoljára)'
+    last_searched: 'Utoljára'
+    nothing_found: 'Csak találat nélküliek'

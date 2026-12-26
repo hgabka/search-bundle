@@ -8,6 +8,7 @@ use Hgabka\SearchBundle\Entity\EntitySearchSource;
 use Hgabka\SearchBundle\Entity\ReindexEntityHandler;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Exception\BadMethodCallException;
 use Symfony\Component\DependencyInjection\Reference;
@@ -41,7 +42,7 @@ final readonly class EntitySourcePass implements CompilerPassInterface
         foreach ($sources as $id) {
             $container->setDefinition(
                 'hgabka_search.entity_search_source.' . $id,
-                new Definition(EntitySearchSource::class, [new Reference($id), new Reference('doctrine.orm.entity_manager')])
+                new Definition(EntitySearchSource::class, [new Reference($id), new Reference('doctrine.orm.entity_manager'), new Reference('event_dispatcher', ContainerInterface::NULL_ON_INVALID_REFERENCE)])
                     ->addTag(self::SEARCH_SOURCE_TAG)
                     ->addTag('hgabka_search.source'),
             );

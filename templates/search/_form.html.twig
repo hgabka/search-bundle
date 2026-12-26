@@ -1,6 +1,12 @@
 {# action: the url of the search page; empty on the search page itself #}
-<form class="hg-search-form" method="get" action="{{ action|default('') }}" role="search">
+{% set with_suggestions = suggest|default(search_suggest|default(false)) %}
+<form class="hg-search-form" method="get" action="{{ action|default('') }}" role="search"{% if with_suggestions %} data-hg-search-suggest aria-label="{{ 'search.label'|trans({}, 'hgabka_search') }}" data-suggestions-label="{{ 'search.suggestions'|trans({}, 'hgabka_search') }}"{% endif %}>
+    {% block fields %}
     <input class="hg-search-form__input" type="search" name="q" value="{{ search_term|default('') }}" maxlength="255"
            placeholder="{{ 'search.placeholder'|trans({}, 'hgabka_search') }}" aria-label="{{ 'search.label'|trans({}, 'hgabka_search') }}">
     <button class="hg-search-form__button" type="submit">{{ 'search.submit'|trans({}, 'hgabka_search') }}</button>
+    {% endblock %}
 </form>
+{% if with_suggestions %}
+    <script src="{{ asset('bundles/hgabkasearch/suggest.js') }}" defer></script>
+{% endif %}

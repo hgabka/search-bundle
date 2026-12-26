@@ -1,4 +1,5 @@
 search:
+    suggestions: Suggestions
     label: Search the site
     placeholder: What are you looking for?
     submit: Search
@@ -10,3 +11,11 @@ search:
     next: Next
     filters: Filters
     clear: Clear the filters
+log:
+    admin: 'Searches'
+    term: 'Term'
+    lang: 'Language'
+    searches: 'Searches'
+    results: 'Hits (last time)'
+    last_searched: 'Last time'
+    nothing_found: 'Only without hits'

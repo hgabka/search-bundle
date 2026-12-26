@@ -61,6 +61,35 @@ final readonly class SearchQuery
     }
 
     /**
+     * A copy with another term, e.g. with a synonym added.
+     */
+    public function withTerm(string $term): self
+    {
+        return new self($term, $this->lang, $this->types, $this->filters, $this->facets, $this->page, $this->limit, $this->sort);
+    }
+
+    /**
+     * @param list<string> $types
+     */
+    public function withTypes(array $types): self
+    {
+        return new self($this->term, $this->lang, $types, $this->filters, $this->facets, $this->page, $this->limit, $this->sort);
+    }
+
+    /**
+     * @param list<string> $values
+     */
+    public function withFilter(string $facet, array $values): self
+    {
+        return new self($this->term, $this->lang, $this->types, [$facet => $values] + $this->filters, $this->facets, $this->page, $this->limit, $this->sort);
+    }
+
+    public function withSort(SearchSort $sort): self
+    {
+        return new self($this->term, $this->lang, $this->types, $this->filters, $this->facets, $this->page, $this->limit, $sort);
+    }
+
+    /**
      * The words of the term: lowercase, without punctuation, at most ten.
      *
      * @return list<string>

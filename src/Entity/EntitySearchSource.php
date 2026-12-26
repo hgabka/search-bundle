@@ -6,9 +6,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\ORMInvalidArgumentException;
 use Hgabka\SearchBundle\Document\SearchDocument;
+use Hgabka\SearchBundle\Event\DocumentEvent;
 use Hgabka\SearchBundle\Extraction\IndexableInterface;
 use Hgabka\SearchBundle\Source\SearchSourceInterface;
 use LogicException;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 use function count;
 use function sprintf;
@@ -18,8 +20,11 @@ use function sprintf;
  */
 final readonly class EntitySearchSource implements SearchSourceInterface
 {
-    public function __construct(private EntitySourceInterface $source, private EntityManagerInterface $em)
-    {
+    public function __construct(
+        private EntitySourceInterface $source,
+        private EntityManagerInterface $em,
+        private ?EventDispatcherInterface $dispatcher = null,
+    ) {
     }
 
     public function getName(): string
@@ -96,6 +101,11 @@ final readonly class EntitySearchSource implements SearchSourceInterface
                 continue;
             }
             $document = $this->source->createDocument($entity, $this->documentId($entityId, $language), $language);
+            if (null !== $document) {
+                $event = new DocumentEvent($document, $entity);
+                $this->dispatcher?->dispatch($event);
+                $document = $event->document;
+            }
             if (null !== $document) {
                 $documents[] = $document;
             }

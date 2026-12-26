@@ -5,6 +5,7 @@ namespace Hgabka\SearchBundle;
 use Elastic\Elasticsearch\Client as ElasticsearchClient;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\PagePartBundle\Api\PagePartSerializer;
+use Hgabka\SearchBundle\Admin\SearchLogAdmin;
 use Hgabka\SearchBundle\Command\ReindexCommand;
 use Hgabka\SearchBundle\Command\SolrConfigsetCommand;
 use Hgabka\SearchBundle\Controller\SearchPageController;
@@ -28,6 +29,7 @@ use Hgabka\SearchBundle\Entity\EntityIndexQueue;
 use Hgabka\SearchBundle\Entity\EntitySourceInterface;
 use Hgabka\SearchBundle\Entity\ReindexEntity;
 use Hgabka\SearchBundle\Entity\ReindexEntityHandler;
+use Hgabka\SearchBundle\Entity\SearchLog;
 use Hgabka\SearchBundle\Extraction\ContentExtractor;
 use Hgabka\SearchBundle\Extraction\FacetValueResolverInterface;
 use Hgabka\SearchBundle\Extraction\HtmlToText;
@@ -35,14 +37,21 @@ use Hgabka\SearchBundle\Extraction\SearchMetadataProvider;
 use Hgabka\SearchBundle\Frontend\FacetLabelResolverInterface;
 use Hgabka\SearchBundle\Frontend\SearchFacets;
 use Hgabka\SearchBundle\Frontend\SearchService;
+use Hgabka\SearchBundle\Frontend\SearchServiceInterface;
 use Hgabka\SearchBundle\Highlight\Highlighter;
+use Hgabka\SearchBundle\Log\CleanupCommand;
+use Hgabka\SearchBundle\Log\DatabaseSearchLogger;
+use Hgabka\SearchBundle\Log\SearchLoggerInterface;
 use Hgabka\SearchBundle\Node\NodeChangeListener;
 use Hgabka\SearchBundle\Node\NodeDocumentBuilder;
 use Hgabka\SearchBundle\Node\NodeIndexQueue;
 use Hgabka\SearchBundle\Node\NodeSearchSource;
 use Hgabka\SearchBundle\Node\ReindexNode;
 use Hgabka\SearchBundle\Node\ReindexNodeHandler;
+use Hgabka\SearchBundle\Node\ScheduledReindexCommand;
 use Hgabka\SearchBundle\Source\SearchSourceInterface;
+use Hgabka\SearchBundle\Suggest\SuggesterInterface;
+use Hgabka\SearchBundle\Suggest\TitleSuggester;
 use Hgabka\SearchBundle\Taxonomy\TermFacetLabelResolver;
 use Hgabka\SearchBundle\Taxonomy\TermFacetValueResolver;
 use Hgabka\TaxonomyBundle\Entity\Term;
@@ -53,6 +62,7 @@ use Meilisearch\Client as MeilisearchClient;
 use OpenSearch\Client as OpenSearchClient;
 use RuntimeException;
 use Solarium\Client;
+use Sonata\DoctrineORMAdminBundle\Filter\CallbackFilter;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -120,11 +130,27 @@ class HgabkaSearchBundle extends AbstractBundle
                             ->min(1)
                             ->max(200)
                         ->end()
+                        ->integerNode('suggestions')
+                            ->info('The number of suggestions of the search field of the search page; 0: none')
+                            ->defaultValue(6)
+                            ->min(0)
+                            ->max(20)
+                        ->end()
                         ->arrayNode('excluded_pages')
                             ->info('Page classes that are not searched')
                             ->scalarPrototype()->end()
                             ->defaultValue([])
                         ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('log')
+                    ->info('What the visitors search, with an admin list; needs a migration (MySQL, MariaDB)')
+                    ->canBeEnabled()
+                    ->children()
+                        ->integerNode('retention_days')->info('A term not searched for this long is removed')->defaultValue(180)->min(1)->end()
+                        ->integerNode('max_entries')->defaultValue(10000)->min(1)->end()
+                        ->scalarNode('connection')->info('The name of the Doctrine connection')->defaultValue('default')->cannotBeEmpty()->end()
+                        ->scalarNode('admin_group')->info('The group of the admin menu')->defaultValue('admin.group')->cannotBeEmpty()->end()
                     ->end()
                 ->end()
                 ->arrayNode('solr')
@@ -209,7 +235,14 @@ class HgabkaSearchBundle extends AbstractBundle
 
         $this->loadSources($container, $builder);
         $this->loadEntitySources($container, $builder);
-        $container->services()->set(SearchService::class)->args([service(SearchEngineInterface::class)]);
+        $services = $container->services();
+        $services->set(SearchService::class)->args([service(SearchEngineInterface::class), service('event_dispatcher')->nullOnInvalid()]);
+        $services->alias(SearchServiceInterface::class, SearchService::class);
+        $services->set(TitleSuggester::class)->args([service(SearchServiceInterface::class), service('event_dispatcher')->nullOnInvalid()]);
+        $services->alias(SuggesterInterface::class, TitleSuggester::class);
+        if ($config['log']['enabled']) {
+            $this->loadLog($config['log'], $container);
+        }
         // the classes of the other bundles are only there when they are installed
         if ($config['node']['enabled'] && class_exists(NodeTranslation::class)) {
             $this->loadNodeSource($config['node'], $container);
@@ -242,6 +275,34 @@ class HgabkaSearchBundle extends AbstractBundle
         }
     }
 
+    public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        // the table of the log is only in the migrations of who turned it on
+        $enabled = false;
+        foreach ($builder->getExtensionConfig($this->extensionAlias) as $config) {
+            $log = $config['log'] ?? null;
+            $enabled = match (true) {
+                is_array($log) => $log['enabled'] ?? true,
+                null === $log => array_key_exists('log', $config) ? true : $enabled,
+                default => (bool) $log,
+            };
+        }
+        if ($enabled) {
+            $container->extension('doctrine', [
+                'orm' => [
+                    'mappings' => [
+                        'HgabkaSearchBundle' => [
+                            'type' => 'attribute',
+                            'is_bundle' => false,
+                            'dir' => __DIR__ . '/Entity',
+                            'prefix' => 'Hgabka\SearchBundle\Entity',
+                        ],
+                    ],
+                ],
+            ]);
+        }
+    }
+
     public function build(ContainerBuilder $container): void
     {
         parent::build($container);
@@ -249,6 +310,38 @@ class HgabkaSearchBundle extends AbstractBundle
         $container->addCompilerPass(new EnginePass());
         // before the pass of Messenger (priority 0): that one collects the handlers, a removed one must not be there
         $container->addCompilerPass(new EntitySourcePass(), priority: 10);
+    }
+
+    /**
+     * @param array{retention_days: int, max_entries: int, connection: string, admin_group: string} $config
+     */
+    private function loadLog(array $config, ContainerConfigurator $container): void
+    {
+        $services = $container->services();
+        $connection = service(sprintf('doctrine.dbal.%s_connection', $config['connection']));
+
+        $services->set(DatabaseSearchLogger::class)
+            ->args([$connection, service('event_dispatcher')->nullOnInvalid(), service('logger')->nullOnInvalid()])
+        ;
+        $services->alias(SearchLoggerInterface::class, DatabaseSearchLogger::class);
+        $services->set(CleanupCommand::class)
+            ->args([$connection, $config['retention_days'], $config['max_entries']])
+            ->tag('console.command', ['command' => 'hgabka:search:log:cleanup'])
+        ;
+        // not $builder->hasExtension(): an extension is loaded into a container of its own
+        if (class_exists(CallbackFilter::class)) {
+            $services->set('hgabka_search.admin.log', SearchLogAdmin::class)
+                ->public()
+                ->tag('sonata.admin', [
+                    'model_class' => SearchLog::class,
+                    'manager_type' => 'orm',
+                    'group' => $config['admin_group'],
+                    'label' => 'log.admin',
+                    'translation_domain' => 'hgabka_search',
+                    'icon' => '<i class="fa fa-search"></i>',
+                ])
+            ;
+        }
     }
 
     private function loadExtraction(ContainerConfigurator $container, ContainerBuilder $builder): void
@@ -302,7 +395,7 @@ class HgabkaSearchBundle extends AbstractBundle
     }
 
     /**
-     * @param array{type: string, page_size: int, excluded_pages: list<class-string>, facets: array<string, array{label: null|string, taxonomy: null|string}>} $config
+     * @param array{type: string, page_size: int, suggestions: int, excluded_pages: list<class-string>, facets: array<string, array{label: null|string, taxonomy: null|string}>} $config
      */
     private function loadNodeSource(array $config, ContainerConfigurator $container): void
     {
@@ -310,7 +403,15 @@ class HgabkaSearchBundle extends AbstractBundle
 
         $services->set(SearchFacets::class)->args([$config['facets'], tagged_iterator('hgabka_search.facet_label_resolver')]);
         $services->set(SearchPageController::class)
-            ->args([service(SearchService::class), $config['page_size'], service('logger')->nullOnInvalid(), service(SearchFacets::class)])
+            ->args([
+                service(SearchServiceInterface::class),
+                $config['page_size'],
+                service('logger')->nullOnInvalid(),
+                service(SearchFacets::class),
+                service(SuggesterInterface::class),
+                $config['suggestions'],
+                service(SearchLoggerInterface::class)->nullOnInvalid(),
+            ])
             ->tag('controller.service_arguments')
         ;
         $services->set(NodeDocumentBuilder::class)
@@ -325,6 +426,7 @@ class HgabkaSearchBundle extends AbstractBundle
                 service('security.access.decision_manager')->nullOnInvalid(),
                 $config['type'],
                 $config['excluded_pages'],
+                service('event_dispatcher')->nullOnInvalid(),
             ])
         ;
         $services->set(NodeSearchSource::class)
@@ -338,6 +440,10 @@ class HgabkaSearchBundle extends AbstractBundle
         $services->set(NodeIndexQueue::class)
             ->args([service('messenger.default_bus'), service('logger')->nullOnInvalid()])
             ->tag('kernel.event_subscriber')
+        ;
+        $services->set(ScheduledReindexCommand::class)
+            ->args([service('doctrine.orm.entity_manager'), service('messenger.default_bus')])
+            ->tag('console.command', ['command' => 'hgabka:search:reindex-scheduled'])
         ;
         $services->set(NodeChangeListener::class)
             ->args([service(NodeIndexQueue::class)])

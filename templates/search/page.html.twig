@@ -8,8 +8,10 @@
         <title>{{ page.pageTitle }}</title>
     </head>
     <body>
+        {% block content %}
         <h1>{{ page.pageTitle }}</h1>
         {% include '@HgabkaSearch/search/_form.html.twig' %}
         {% include '@HgabkaSearch/search/_results.html.twig' %}
+        {% endblock %}
     </body>
 </html>

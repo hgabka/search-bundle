@@ -1,0 +1,4 @@
+hg_search:
+    cron:
+        reindex_scheduled: Reindexes the pages changed by scheduled page parts
+        log_cleanup: Removes the old rows of the search log
