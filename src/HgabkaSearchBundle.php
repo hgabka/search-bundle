@@ -6,8 +6,10 @@ use Elastic\Elasticsearch\Client as ElasticsearchClient;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\PagePartBundle\Api\PagePartSerializer;
 use Hgabka\SearchBundle\Admin\SearchLogAdmin;
+use Hgabka\SearchBundle\Api\SearchApiDescription;
 use Hgabka\SearchBundle\Command\ReindexCommand;
 use Hgabka\SearchBundle\Command\SolrConfigsetCommand;
+use Hgabka\SearchBundle\Controller\SearchApiController;
 use Hgabka\SearchBundle\Controller\SearchPageController;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EntitySourcePass;
@@ -70,6 +72,7 @@ use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 use function sprintf;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
@@ -240,6 +243,23 @@ class HgabkaSearchBundle extends AbstractBundle
         $services->alias(SearchServiceInterface::class, SearchService::class);
         $services->set(TitleSuggester::class)->args([service(SearchServiceInterface::class), service('event_dispatcher')->nullOnInvalid()]);
         $services->alias(SuggesterInterface::class, TitleSuggester::class);
+        $services->set(SearchApiController::class)
+            ->args([
+                service(SearchServiceInterface::class),
+                service(HgabkaUtils::class)->nullOnInvalid(),
+                $config['node']['enabled'] && class_exists(NodeTranslation::class) ? service(SearchFacets::class) : inline_service(SearchFacets::class),
+                service(SuggesterInterface::class),
+                $config['node']['page_size'],
+                $config['node']['suggestions'],
+                service(SearchLoggerInterface::class)->nullOnInvalid(),
+                service('logger')->nullOnInvalid(),
+            ])
+            ->tag('controller.service_arguments')
+        ;
+        // the endpoints in the OpenAPI description of the node bundle (8.23)
+        if (interface_exists('Hgabka\\NodeBundle\\Api\\OpenApi\\OpenApiProviderInterface')) {
+            $services->set(SearchApiDescription::class)->tag('hgabka_node.openapi_provider');
+        }
         if ($config['log']['enabled']) {
             $this->loadLog($config['log'], $container);
         }

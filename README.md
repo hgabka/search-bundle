@@ -522,3 +522,22 @@ A Meilisearch tesztjei a `hg_search_test*` indexeket törlik:
 ```bash
 SEARCH_TEST_MEILISEARCH_URL=http://meilisearch:7700 SEARCH_TEST_MEILISEARCH_KEY=ddev-search-master-key vendor/bin/phpunit
 ```
+
+## Headless JSON API
+
+Opt-in: az útvonalakat a kívánt prefixszel kell importálni.
+
+```yaml
+hgabka_search_api:
+    resource: '@HgabkaSearchBundle/config/routing_api.yaml'
+    prefix: /api/v1
+```
+
+| Végpont | Válasz |
+| --- | --- |
+| `GET /search/{locale}?q=&page=&limit=` | `{term, locale, page, pages, total, suggestion, hits, facets}`; `limit` 1–50; szűrők facettánként tömbként (`tag[]=php`) |
+| `GET /search/{locale}/suggest?q=` | `{term, suggestions: [{title, url}]}` |
+
+A kiemelések (`titleHighlight`, `textHighlight`) `<mark>` elemeket tartalmazó HTML-ek. Ha a kereső nem elérhető, 503. A keresés naplózása a keresőoldaléval azonos, de a gyorsítótárból (60 mp) kiszolgált kérések nem kerülnek a naplóba.
+
+Ha a node-bundle (8.24) is telepítve van, a végpontok bekerülnek a `GET /openapi.json` leírásba, a hibák JSON-ok és a válaszok sütimentesek.

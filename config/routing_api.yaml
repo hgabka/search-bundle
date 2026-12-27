@@ -1,0 +1,8 @@
+# Opt-in headless JSON API of the search:
+#
+# hgabka_search_api:
+#     resource: '@HgabkaSearchBundle/config/routing_api.yaml'
+#     prefix: /api/v1
+hgabka_search_api:
+    resource: '@HgabkaSearchBundle/src/Controller/SearchApiController.php'
+    type: attribute
