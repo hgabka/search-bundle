@@ -43,7 +43,7 @@ class SearchLogAdmin extends AbstractAdmin
             ->add('lang', null, ['label' => 'log.lang'])
             ->add('searches', null, ['label' => 'log.searches'])
             ->add('results', null, ['label' => 'log.results'])
-            ->add('lastSearchedAt', null, ['label' => 'log.last_searched', 'format' => 'Y-m-d H:i'])
+            ->add('lastSearchedAt', null, ['label' => 'log.last_searched'])
             ->add(ListMapper::NAME_ACTIONS, null, ['actions' => ['delete' => []]])
         ;
     }
