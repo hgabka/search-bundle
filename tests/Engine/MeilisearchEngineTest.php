@@ -2,7 +2,6 @@
 
 namespace Hgabka\SearchBundle\Tests\Engine;
 
-use Meilisearch\Exceptions\ExceptionInterface;
 use Hgabka\SearchBundle\Document\SearchDocument;
 use Hgabka\SearchBundle\Engine\Meilisearch\MeilisearchClientFactory;
 use Hgabka\SearchBundle\Engine\Meilisearch\MeilisearchEngine;
@@ -12,6 +11,7 @@ use Hgabka\SearchBundle\Query\SearchHit;
 use Hgabka\SearchBundle\Query\SearchQuery;
 use Hgabka\SearchBundle\Tests\Contract\SearchEngineContractTestCase;
 use InvalidArgumentException;
+use Meilisearch\Exceptions\ExceptionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use RuntimeException;
 use Throwable;
@@ -110,9 +110,9 @@ final class MeilisearchEngineTest extends SearchEngineContractTestCase
     }
 
     /**
-     * @return list<string>
-     *
      * @throws InvalidArgumentException
+     *
+     * @return list<string>
      */
     private function found(SearchQuery $query): array
     {

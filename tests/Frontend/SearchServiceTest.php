@@ -2,11 +2,16 @@
 
 namespace Hgabka\SearchBundle\Tests\Frontend;
 
-use InvalidArgumentException;
 use Hgabka\SearchBundle\Frontend\SearchService;
 use Hgabka\SearchBundle\Tests\Fixtures\CollectingEngine;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
+use const PHP_INT_MAX;
+
+/**
+ * @coversNothing
+ */
 class SearchServiceTest extends TestCase
 {
     /**
@@ -28,6 +33,6 @@ class SearchServiceTest extends TestCase
         $service = new SearchService(new CollectingEngine());
 
         self::assertSame(1, $service->search('', 'hu', -5)->query->page);
-        self::assertSame(SearchService::MAX_PAGE, $service->search('', 'hu', \PHP_INT_MAX)->query->page);
+        self::assertSame(SearchService::MAX_PAGE, $service->search('', 'hu', PHP_INT_MAX)->query->page);
     }
 }

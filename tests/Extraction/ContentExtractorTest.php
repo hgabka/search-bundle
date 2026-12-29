@@ -2,11 +2,6 @@
 
 namespace Hgabka\SearchBundle\Tests\Extraction;
 
-use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
-use Symfony\Component\PropertyAccess\Exception\AccessException;
-use InvalidArgumentException;
-use ReflectionException;
-use LogicException;
 use ArrayObject;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
@@ -24,9 +19,14 @@ use Hgabka\SearchBundle\Tests\Fixtures\Entity\Article;
 use Hgabka\SearchBundle\Tests\Fixtures\Entity\Block;
 use Hgabka\SearchBundle\Tests\Fixtures\Entity\Color;
 use Hgabka\SearchBundle\Tests\Fixtures\Entity\Page;
+use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use ReflectionException;
+use Symfony\Component\PropertyAccess\Exception\AccessException;
+use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 
 #[CoversClass(ContentExtractor::class)]
@@ -91,7 +91,7 @@ final class ContentExtractorTest extends TestCase
         self::assertSame('Heading', $content->text(SearchWeight::Title));
         self::assertSame('Lead', $content->text(SearchWeight::Summary));
         self::assertSame('Jane Doe from the object (hu)', $content->text(SearchWeight::Content));
-        self::assertEquals(['main_color' => ['red'], 'tag' => ['a', 'b', 'c'], 'year' => ['2026']], $content->facets());
+        self::assertSame(['main_color' => ['red'], 'tag' => ['a', 'b', 'c'], 'year' => ['2026']], $content->facets());
     }
 
     /**

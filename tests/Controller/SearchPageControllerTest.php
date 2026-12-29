@@ -2,17 +2,20 @@
 
 namespace Hgabka\SearchBundle\Tests\Controller;
 
-use Symfony\Component\HttpFoundation\Exception\BadRequestException;
-use InvalidArgumentException;
 use Hgabka\SearchBundle\Controller\SearchPageController;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Frontend\SearchService;
 use Hgabka\SearchBundle\Query\SearchQuery;
 use Hgabka\SearchBundle\Query\SearchResult;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * @coversNothing
+ */
 class SearchPageControllerTest extends TestCase
 {
     /**

@@ -65,7 +65,7 @@ final class ExtensionPointsTest extends TestCase
         });
         $suggester = new TitleSuggester(new SearchService($this->engine()), $dispatcher);
 
-        self::assertEquals([new Suggestion('Alma', '/alma'), new Suggestion('Extra')], $suggester->suggest(' al ', 'hu', 5));
+        self::assertThat($suggester->suggest(' al ', 'hu', 5), self::equalTo([new Suggestion('Alma', '/alma'), new Suggestion('Extra')]));
         self::assertSame([], $suggester->suggest('a', 'hu', 5));
     }
 

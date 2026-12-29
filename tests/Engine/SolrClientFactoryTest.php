@@ -2,12 +2,12 @@
 
 namespace Hgabka\SearchBundle\Tests\Engine;
 
-use Solarium\Exception\OutOfBoundsException;
 use Hgabka\SearchBundle\Engine\Solr\SolrClientFactory;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Solarium\Exception\OutOfBoundsException;
 use Solarium\Exception\UnexpectedValueException;
 
 #[CoversClass(SolrClientFactory::class)]

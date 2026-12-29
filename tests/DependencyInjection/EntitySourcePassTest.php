@@ -13,6 +13,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\BadMethodCallException;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
@@ -46,7 +47,7 @@ final class EntitySourcePassTest extends TestCase
         $container->register('messenger.bus.default', MessageBus::class)->addArgument([])->addTag('messenger.bus')->setPublic(true);
         // what uses the handlers MessengerPass collects, as in an application
         $container->register('messenger.bus.default.middleware.handle_message', HandleMessageMiddleware::class)->addArgument(null)->setPublic(true);
-        $container->register('doctrine.orm.entity_manager', \stdClass::class)->setSynthetic(true)->setPublic(true);
+        $container->register('doctrine.orm.entity_manager', stdClass::class)->setSynthetic(true)->setPublic(true);
         $container->register(ReindexEntityHandler::class, ReindexEntityHandler::class)
             ->setArguments([[], new Reference('doctrine.orm.entity_manager')])
             ->addTag('messenger.message_handler', ['handles' => ReindexEntity::class])

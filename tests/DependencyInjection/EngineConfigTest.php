@@ -2,25 +2,23 @@
 
 namespace Hgabka\SearchBundle\Tests\DependencyInjection;
 
-use Symfony\Component\DependencyInjection\Exception\OutOfBoundsException;
-use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
-use Exception;
 use ArrayObject;
+use Exception;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EnginePass;
 use Hgabka\SearchBundle\DependencyInjection\Compiler\EntitySourcePass;
-use Hgabka\SearchBundle\Entity\EntityChangeListener;
-use Hgabka\SearchBundle\Tests\Fixtures\Entity\ProductSource;
-use Hgabka\SearchBundle\Engine\Meilisearch\MeilisearchEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchemaListener;
 use Hgabka\SearchBundle\Engine\Elastic\ElasticsearchEngine;
 use Hgabka\SearchBundle\Engine\Elastic\OpenSearchEngine;
+use Hgabka\SearchBundle\Engine\Meilisearch\MeilisearchEngine;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Engine\Solr\SolrEngine;
+use Hgabka\SearchBundle\Entity\EntityChangeListener;
 use Hgabka\SearchBundle\HgabkaSearchBundle;
 use Hgabka\SearchBundle\Node\NodeChangeListener;
 use Hgabka\SearchBundle\Node\NodeSearchSource;
 use Hgabka\SearchBundle\Taxonomy\TermFacetValueResolver;
+use Hgabka\SearchBundle\Tests\Fixtures\Entity\ProductSource;
 use Hgabka\SearchBundle\Tests\Fixtures\NullEngine;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -28,6 +26,8 @@ use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\OutOfBoundsException;
+use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Symfony\Component\DependencyInjection\Reference;
 
 #[CoversClass(EnginePass::class)]
@@ -81,7 +81,6 @@ final class EngineConfigTest extends TestCase
 
     /**
      * @throws ServiceNotFoundException
-     *
      * @throws LogicException
      */
     public function testTheDatabaseEngineIsTheDefault(): void

@@ -2,10 +2,10 @@
 
 namespace Hgabka\SearchBundle\Tests\Command;
 
-use Symfony\Component\Console\Exception\LogicException;
 use Hgabka\SearchBundle\Command\SolrConfigsetCommand;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Exception\LogicException;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(SolrConfigsetCommand::class)]

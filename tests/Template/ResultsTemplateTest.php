@@ -4,18 +4,21 @@ namespace Hgabka\SearchBundle\Tests\Template;
 
 use Hgabka\SearchBundle\Frontend\FacetGroup;
 use Hgabka\SearchBundle\Frontend\FacetOption;
-use InvalidArgumentException;
-use Twig\Error\SyntaxError;
-use Twig\Error\RuntimeError;
-use Twig\Error\LoaderError;
 use Hgabka\SearchBundle\Query\SearchHit;
 use Hgabka\SearchBundle\Query\SearchQuery;
 use Hgabka\SearchBundle\Query\SearchResult;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
+use Twig\Error\LoaderError;
+use Twig\Error\RuntimeError;
+use Twig\Error\SyntaxError;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
 
+/**
+ * @coversNothing
+ */
 class ResultsTemplateTest extends TestCase
 {
     /**

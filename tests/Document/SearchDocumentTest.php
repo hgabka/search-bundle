@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+use const INF;
+
 #[CoversClass(SearchDocument::class)]
 final class SearchDocumentTest extends TestCase
 {
@@ -31,7 +33,7 @@ final class SearchDocumentTest extends TestCase
         yield 'type' => [['type' => 'App\\Entity\\Page']];
         yield 'language' => [['lang' => '']];
         yield 'zero boost' => [['boost' => 0.0]];
-        yield 'infinite boost' => [['boost' => \INF]];
+        yield 'infinite boost' => [['boost' => INF]];
         yield 'facet name' => [['facets' => ['Bad name' => ['a']]]];
     }
 

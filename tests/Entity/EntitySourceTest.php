@@ -2,15 +2,14 @@
 
 namespace Hgabka\SearchBundle\Tests\Entity;
 
-use LogicException;
 use Doctrine\DBAL\DriverManager;
-use Hgabka\SearchBundle\Document\SearchDocument;
-use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Events;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
+use Hgabka\SearchBundle\Document\SearchDocument;
 use Hgabka\SearchBundle\Entity\EntityChangeListener;
 use Hgabka\SearchBundle\Entity\EntityIndexQueue;
 use Hgabka\SearchBundle\Entity\EntitySearchSource;
@@ -19,6 +18,7 @@ use Hgabka\SearchBundle\Entity\ReindexEntityHandler;
 use Hgabka\SearchBundle\Tests\Fixtures\CollectingEngine;
 use Hgabka\SearchBundle\Tests\Fixtures\Entity\Product;
 use Hgabka\SearchBundle\Tests\Fixtures\Entity\ProductSource;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;

@@ -12,6 +12,9 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
+/**
+ * @coversNothing
+ */
 class SearchApiControllerTest extends TestCase
 {
     public function testTheHits(): void

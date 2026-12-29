@@ -2,14 +2,14 @@
 
 namespace Hgabka\SearchBundle\Tests\Engine;
 
-use Doctrine\DBAL\Types\Exception\TypesException;
-use Doctrine\DBAL\Schema\Exception\InvalidState;
-use Doctrine\DBAL\Exception\MalformedDsnException;
-use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception as DBALException;
+use Doctrine\DBAL\Exception\MalformedDsnException;
+use Doctrine\DBAL\Schema\Exception\InvalidState;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Tools\DsnParser;
+use Doctrine\DBAL\Types\Exception\TypesException;
 use Hgabka\SearchBundle\Engine\Database\DatabaseEngine;
 use Hgabka\SearchBundle\Engine\Database\DatabaseSchema;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
@@ -26,6 +26,13 @@ use PHPUnit\Framework\Attributes\CoversClass;
 final class DatabaseEngineTest extends SearchEngineContractTestCase
 {
     private Connection $connection;
+
+    protected function tearDown(): void
+    {
+        if (isset($this->connection)) {
+            $this->connection->close();
+        }
+    }
 
     /**
      * @throws DBALException
@@ -63,13 +70,6 @@ final class DatabaseEngineTest extends SearchEngineContractTestCase
         }
 
         return new DatabaseEngine($this->connection, new Highlighter());
-    }
-
-    protected function tearDown(): void
-    {
-        if (isset($this->connection)) {
-            $this->connection->close();
-        }
     }
 
     /**

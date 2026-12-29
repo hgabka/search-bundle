@@ -2,17 +2,17 @@
 
 namespace Hgabka\SearchBundle\Tests\Command;
 
-use RuntimeException;
-use Symfony\Component\Console\Exception\LogicException;
-use InvalidArgumentException;
 use Hgabka\SearchBundle\Command\ReindexCommand;
 use Hgabka\SearchBundle\Document\SearchDocument;
 use Hgabka\SearchBundle\Engine\RebuildableEngineInterface;
 use Hgabka\SearchBundle\Source\SearchSourceInterface;
 use Hgabka\SearchBundle\Tests\Fixtures\CollectingEngine;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\LogicException;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(ReindexCommand::class)]

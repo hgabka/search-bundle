@@ -2,15 +2,11 @@
 
 namespace Hgabka\SearchBundle\Tests\Node;
 
-use Exception;
-use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
-use Symfony\Component\PropertyAccess\Exception\AccessException;
-use ReflectionException;
-use LogicException;
-use Doctrine\ORM\ORMInvalidArgumentException;
-use Doctrine\ORM\Exception\ORMException;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\ORMInvalidArgumentException;
+use Exception;
 use Hgabka\NodeBundle\Entity\Node;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\NodeBundle\Entity\NodeVersion;
@@ -25,10 +21,14 @@ use Hgabka\SearchBundle\Node\ReindexNodeHandler;
 use Hgabka\SearchBundle\Tests\Fixtures\CollectingEngine;
 use Hgabka\SearchBundle\Tests\Fixtures\Node\PageWithParts;
 use Hgabka\UtilsBundle\Helper\HgabkaUtils;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionException;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\PropertyAccess\Exception\AccessException;
+use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\RouterInterface;
@@ -53,7 +53,7 @@ final class NodeDocumentBuilderTest extends TestCase
         self::assertSame('page:7:hu', $document->id);
         self::assertSame('Rólunk', $document->title);
         self::assertSame('/rolunk', $document->url);
-        self::assertEquals(new DateTimeImmutable('2026-01-02'), $document->date);
+        self::assertThat($document->date, self::equalTo(new DateTimeImmutable('2026-01-02')));
     }
 
     /**

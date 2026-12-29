@@ -2,18 +2,17 @@
 
 namespace Hgabka\SearchBundle\Tests\Contract;
 
-use InvalidArgumentException;
 use DateTimeImmutable;
 use Hgabka\SearchBundle\Document\SearchDocument;
 use Hgabka\SearchBundle\Engine\SearchEngineInterface;
 use Hgabka\SearchBundle\Query\SearchHit;
 use Hgabka\SearchBundle\Query\SearchQuery;
 use Hgabka\SearchBundle\Query\SearchSort;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
-
 /**
  * What every engine has to do. An engine extends it and gives an empty engine of its own.
- */use Throwable;
+ */ use Throwable;
 
 abstract class SearchEngineContractTestCase extends TestCase
 {
@@ -32,8 +31,6 @@ abstract class SearchEngineContractTestCase extends TestCase
             new SearchDocument('product:1:hu', 'product', 'hu', 'Metszőolló', content: 'Éles penge az almafához.', facets: ['tag' => ['szerszám']]),
         ]);
     }
-
-    abstract protected function createEngine(): SearchEngineInterface;
 
     /**
      * @throws Throwable
@@ -149,7 +146,7 @@ abstract class SearchEngineContractTestCase extends TestCase
         $result = $this->engine->search(new SearchQuery('', lang: 'hu', filters: ['tag' => ['ősz']], facets: ['tag', 'other']));
 
         self::assertSame(1, $result->total);
-        self::assertEquals(['kert' => 2, 'szerszám' => 1, 'tél' => 1, 'ősz' => 1], $result->facets['tag']);
+        self::assertSame(['kert' => 2, 'szerszám' => 1, 'tél' => 1, 'ősz' => 1], $result->facets['tag']);
         self::assertSame('kert', array_key_first($result->facets['tag']));
         self::assertSame([], $result->facets['other']);
     }
@@ -179,7 +176,7 @@ abstract class SearchEngineContractTestCase extends TestCase
         self::assertSame('/hu/alma', $hit->url);
         self::assertSame('page', $hit->type);
         self::assertSame('hu', $hit->lang);
-        self::assertEquals(new DateTimeImmutable('2026-01-10 12:00:00'), $hit->date);
+        self::assertSame(new DateTimeImmutable('2026-01-10 12:00:00'), $hit->date);
         self::assertSame('<mark>Almafák</mark> metszése', $hit->titleHighlight);
         self::assertSame('A kertben télen kell dolgozni.', $hit->textHighlight);
     }
@@ -250,6 +247,8 @@ abstract class SearchEngineContractTestCase extends TestCase
         $this->engine->clear();
         self::assertSame([], $this->sortedIds(new SearchQuery('')));
     }
+
+    abstract protected function createEngine(): SearchEngineInterface;
 
     /**
      * @return list<SearchHit>
