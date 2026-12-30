@@ -176,7 +176,7 @@ abstract class SearchEngineContractTestCase extends TestCase
         self::assertSame('/hu/alma', $hit->url);
         self::assertSame('page', $hit->type);
         self::assertSame('hu', $hit->lang);
-        self::assertSame(new DateTimeImmutable('2026-01-10 12:00:00'), $hit->date);
+        self::assertSame('2026-01-10 12:00:00', $hit->date?->format('Y-m-d H:i:s'));
         self::assertSame('<mark>Almafák</mark> metszése', $hit->titleHighlight);
         self::assertSame('A kertben télen kell dolgozni.', $hit->textHighlight);
     }
