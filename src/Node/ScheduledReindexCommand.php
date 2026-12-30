@@ -26,7 +26,7 @@ use function sprintf;
  * indexed twice is the same.
  */
 #[AsCommand(name: 'hgabka:search:reindex-scheduled', description: 'Reindexes the pages whose scheduled page parts changed lately')]
-#[AsCronJob(schedule: '*/5 * * * *', description: 'hg_search.cron.reindex_scheduled')]
+#[AsCronJob(schedule: '*/5 * * * *', description: 'hg_search.cron.reindex_scheduled', title: 'hg_search.cron.reindex_scheduled_title')]
 final class ScheduledReindexCommand extends Command
 {
     public function __construct(private readonly EntityManagerInterface $em, private readonly MessageBusInterface $bus)

@@ -15,7 +15,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use function sprintf;
 
 #[AsCommand(name: 'hgabka:search:log:cleanup', description: 'Removes the old rows of the search log')]
-#[AsCronJob(schedule: '30 3 * * *', description: 'hg_search.cron.log_cleanup')]
+#[AsCronJob(schedule: '30 3 * * *', description: 'hg_search.cron.log_cleanup', title: 'hg_search.cron.log_cleanup_title')]
 final class CleanupCommand extends Command
 {
     public function __construct(private readonly Connection $connection, private readonly int $retentionDays, private readonly int $maxEntries)

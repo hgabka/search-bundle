@@ -1,4 +1,6 @@
 hg_search:
     cron:
+        reindex_scheduled_title: Időzített tartalmak indexelése
         reindex_scheduled: Az időzített pagepartok miatt változott oldalak újraindexelése
+        log_cleanup_title: Keresési napló takarítása
         log_cleanup: A keresési napló régi sorainak törlése
