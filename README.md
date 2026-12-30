@@ -2,8 +2,8 @@
 
 Teljes szöveges keresés Symfony-hoz, cserélhető motorokkal.
 
-**Állapot: készül.** Működik a `database`, `solr`, `elasticsearch`, `opensearch` és `meilisearch` motor, az oldalak és a saját
-entitások indexelése, valamint a keresőoldal; az automatikus kiegészítés még nincs a frontenden.
+Motorok: `database`, `solr`, `elasticsearch`, `opensearch` és `meilisearch`. Indexeli az oldalakat és a saját
+entitásokat, keresőoldalt ad gépelés közbeni javaslatokkal, és headless JSON API-t.
 
 ## Telepítés
 
